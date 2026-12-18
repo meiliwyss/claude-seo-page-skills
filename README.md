@@ -1,0 +1,35 @@
+# SEO page skills
+
+By [Meili Wyss](https://meiliwyss.com).
+
+Four Claude skills for **creating a new SEO page or improving an existing one**, from keyword research and content planning to approved copy and post-launch measurement.
+
+| Order | Skill | What it does |
+|---|---|---|
+| 1 | `keyword-strategy-gsc-surfer` | Keyword strategy for a page or site from Search Console, Google results and Keyword Surfer |
+| 2 | `landing-page-content-brief` | Turns the approved strategy into a content brief (sections, fact sheet, proof, client questions) |
+| 3 | `landing-page-copy-draft` | Writes new page copy or updates existing copy from the approved brief |
+| 4 | `page-change-impact-readout` | Sets the measurement plan before launch and reports initial performance for new pages or compares an existing page with its baseline |
+
+**New page.** Validate demand and the page's role, build the brief from confirmed client facts, write the page, then verify and measure the launch at 4, 8 and 12 weeks.
+
+**Existing page.** Record the live answers and baseline, make the approved edits, then measure what changed against a suitable comparison when available.
+
+First used on kayjays.de `/kindergeburtstag-tanzen-muenchen/` (16.12.2026).
+
+## How it is meant to be used
+
+- Each skill is `skills/<name>/SKILL.md`. Install the four folders as Claude skills and run them in order. Each one reads the previous one's output from a `claude/` folder in the project.
+- The skills are written for one operator and name her ("Meili approves the draft"). Read that as the person who runs the skill, or replace the name.
+- Every step ends in a document the operator approves. Copy goes onto a site only after a separate ruling.
+- `keyword-strategy-gsc-surfer` needs Search Console access, Chrome with the Keyword Surfer extension, and Claude in Chrome. It includes a script that reads Google results pages in that browser. Google's spam policies prohibit automated queries, so the skill caps the script at 8 searches per strategy, and it can be skipped.
+
+## Status
+
+Working copies, first written in December 2026. The skills label what is measured, what is a hypothesis and what is unverified, and none of them promises a ranking or an AI citation. This repository holds the published copies; the working versions live in a Claude account and may be ahead.
+
+## Credit and license
+
+The content-brief and copy-draft skills apply Meili Wyss's AEO framework (Four R's and Credibility Framework); credit it to her wherever it is quoted. Ideas re-expressed from other open-source skills are credited at the end of the `SKILL.md` that uses them.
+
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): use and adapt it freely, with credit to Meili Wyss.
