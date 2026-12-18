@@ -11,10 +11,9 @@ settings.json  the site's settings: the page groups under "pages" and, optionall
 changes.json   the change log, {"rows": [...]}
 versions.json  the stretches between changes, {"rows": [...], "meta": [...]}
 
-For a stretch of one page that follows a change, the comparison pages are all other page groups
-that had no change from "clean_days" days before that change to the end of the stretch. The
-whole-site row and the groups under "exclude" never count. Their clicks are added up over the days
-of the stretch and over the days of the page's stretch before it.
+Set compare.candidates to lists of similar page keys, chosen before looking at post-edit data.
+Candidates must pass a pre-edit trend check and stay unchanged across both measured stretches.
+An existing config without candidates still gets an exploratory comparison.
 
 Fields written on every row:
   cmp_pages, cmp_names   how many comparison pages, and their labels as one text
@@ -22,6 +21,7 @@ Fields written on every row:
   cmp_change             their change in clicks a week, in percent (needs "compare.min_clicks" on both sides)
   rel_low, rel_high      this page against them, as a range in percent (the page needs "min_clicks" on both sides)
   cmp_note               the reason when there is no comparison, otherwise ""
+  cmp_method, cmp_rejected   the method and reasons named candidates were excluded
   cmp_final              true once the stretch is closed; a closed stretch is not worked out again
 
 The range shows a difference. It does not show what caused it, and real ranges are wider,
@@ -42,27 +42,36 @@ xlsx, cfg_path, chg_path, ver_path, out_path = sys.argv[1:6]
 CFG = json.load(open(cfg_path, encoding="utf-8"))
 P = CFG["pages"]
 CMP = CFG.get("compare", {})
+CANDIDATES = CMP.get("candidates")
+PRETREND_MAX_GAP = CMP.get("pretrend_max_gap_pp", 25)
+MATCHED = "matched_pretrend_v1"
+EXPLORATORY = "untouched_pages_exploratory"
+LEGACY = "legacy_untouched_pages"
 SKIP = set(CMP.get("exclude", []))          # groups that never count as comparison pages
-GROUP_MIN = CMP.get("min_clicks", 50)       # the comparison pages need this many clicks on both sides
+GROUP_MIN = max(1, CMP.get("min_clicks", 50))  # clicks required on both sides for the comparison pages
 CLEAN = CMP.get("clean_days", 28)           # no change this many days before the change, nor during the stretch
 PAGE_MIN = CFG.get("min_clicks", 20)        # the page itself needs this many clicks on both sides
 EXCLUDE = tuple(CFG.get("exclude_paths", []))
 FLAGS = re.I if CFG.get("ignore_case") else 0
-FIELDS = ("cmp_pages", "cmp_names", "cmp_before", "cmp_clicks", "cmp_change", "rel_low", "rel_high", "cmp_note")
+FIELDS = ("cmp_pages", "cmp_names", "cmp_before", "cmp_clicks", "cmp_change", "rel_low", "rel_high")
 
 wb = openpyxl.load_workbook(xlsx, read_only=True)
 status = {r[0]: str(r[1]) for r in wb["status"].iter_rows(values_only=True) if r and r[0]}
 LAST = D(status["latest_final_day"])
 
 DAILY = {}                                  # path -> {day: clicks}
+SITE_DAYS = set()
 it = wb["daily"].iter_rows(values_only=True)
 next(it)
 for r in it:
-    if r and r[0] and str(r[1]) != "(whole site)":
-        days = DAILY.setdefault(str(r[1]), {})
-        day = str(r[0])[:10]
-        days[day] = days.get(day, 0) + (r[2] or 0)
-FIRST_DAY = min(d for days in DAILY.values() for d in days)
+    if not r or not r[0] or not r[1]:
+        continue
+    day = str(r[0])[:10]
+    if r[1] == "(whole site)":
+        SITE_DAYS.add(day)
+        continue
+    days = DAILY.setdefault(str(r[1]), {})
+    days[day] = days.get(day, 0) + (r[2] or 0)
 
 log_key = lambda pg: pg.get("log", pg["page"])   # the name a page group has in the change log
 is_whole = lambda pg: pg["regex"] == "WHOLE"
@@ -72,18 +81,23 @@ def match(rx, path):
     return not path.startswith(EXCLUDE) and re.search(rx, path, FLAGS) is not None
 
 
+GROUP_PATHS = {pg["page"]: {path for path in DAILY if match(pg["regex"], path)}
+               for pg in P if not is_whole(pg)}
+GROUPS = {pg["page"]: pg for pg in P}
+
+
 def clicks(groups, a, b):
     """Clicks of all paths in these page groups from day a to day b; a path in two groups counts once."""
     if b < a:
         return 0
-    rxs = [g["regex"] for g in groups]
+    paths = set().union(*(GROUP_PATHS[g["page"]] for g in groups))
     lo, hi = str(a), str(b)
-    return int(sum(n for path, days in DAILY.items() if any(match(rx, path) for rx in rxs)
-                   for day, n in days.items() if lo <= day <= hi))
+    return int(sum(n for path in paths for day, n in DAILY[path].items() if lo <= day <= hi))
 
 
+# A packaged follow-up can leave the stretch intact and still invalidate a comparison.
 changes = [c for c in json.load(open(chg_path, encoding="utf-8"))["rows"]
-           if c.get("kind") != "Google" and not c.get("minor") and not c.get("package_of")]
+           if c.get("date") and c.get("kind") != "Google" and not c.get("minor")]
 V = json.load(open(ver_path, encoding="utf-8"))
 rows_of = {}
 for r in V["rows"]:
@@ -109,10 +123,37 @@ def bounds(rs, j):
     return a, b
 
 
+def covers(a, b):
+    return b >= a and b <= LAST and all(
+        str(a + dt.timedelta(days)) in SITE_DAYS for days in range((b - a).days + 1))
+
+
+def related_keys(pg):
+    return [q["page"] for q in P if not is_whole(q) and (
+        log_key(q) == log_key(pg) or GROUP_PATHS[q["page"]] & GROUP_PATHS[pg["page"]])]
+
+
+RELATED = {pg["page"]: related_keys(pg) for pg in P if not is_whole(pg)}
+
+
+def changed(pg, a, b):
+    lo, hi = str(a), str(b)
+    return any(lo <= day <= hi for key in RELATED[pg["page"]] for day in CHANGED[key])
+
+
+def pretrend(pg, early, middle, edit):
+    first = clicks([pg], early, middle - dt.timedelta(1))
+    second = clicks([pg], middle, edit - dt.timedelta(1))
+    if min(first, second) < max(1, PAGE_MIN):
+        return None
+    return 100 * (second / first - 1)
+
+
 def compare(pg, rs, j):
     r = rs[j]
     out = dict.fromkeys(FIELDS)
-    out["cmp_note"] = ""
+    out.update(cmp_note="", cmp_method=MATCHED if CANDIDATES is not None else EXPLORATORY,
+               cmp_rejected={})
     if is_whole(pg):
         out["cmp_note"] = "Whole site: the comparison pages are part of it"
         return out
@@ -121,18 +162,60 @@ def compare(pg, rs, j):
         return out
     a, b = bounds(rs, j)
     a0, b0 = bounds(rs, j - 1)
-    lo, hi = str(D(r["start"]) - dt.timedelta(CLEAN)), str(max(b, D(r["start"])))   # the change day itself counts
-    hit = lambda days: any(lo <= d <= hi for d in days)
-    members = [] if hit(SITE_DATES) else [
-        q for q in P if not is_whole(q) and q["page"] not in SKIP and log_key(q) != log_key(pg)
-        and not hit(CHANGED[q["page"]])]
+    if not covers(a0, b0) or not covers(a, b):
+        out["cmp_note"] = "No comparison: daily Search Console coverage is incomplete or pending"
+        return out
+
+    edit = D(r["start"])
+    clean_from = min(a0, edit - dt.timedelta(CLEAN))
+    keys = GROUPS
+    if CANDIDATES is not None:
+        keys = CANDIDATES.get(pg["page"], [])
+        if not keys:
+            out["cmp_note"] = "No comparison: no comparable pages are configured for this page"
+            return out
+        early, middle = edit - dt.timedelta(56), edit - dt.timedelta(28)
+        if not covers(early, edit - dt.timedelta(1)):
+            out["cmp_note"] = "No comparison: eight complete weeks of pre-edit data are needed"
+            return out
+        clean_from = min(clean_from, early)
+
+    if any(str(clean_from) <= day <= str(b) for day in SITE_DATES):
+        out["cmp_note"] = "No comparison: a sitewide change overlaps the comparison"
+        return out
+    if changed(pg, a0, b0) or changed(pg, a, b) or (
+            CANDIDATES is not None and changed(pg, early, edit - dt.timedelta(1))):
+        out["cmp_note"] = "No comparison: another change to this page overlaps the comparison"
+        return out
+
+    if CANDIDATES is not None:
+        page_trend = pretrend(pg, early, middle, edit)
+        if page_trend is None:
+            out["cmp_note"] = "No comparison: too few clicks to check this page's pre-edit trend"
+            return out
+
+    members = []
+    for key in dict.fromkeys(keys):
+        q = GROUPS.get(key)
+        reason = ""
+        if q is None or is_whole(q) or key in SKIP or key in RELATED[pg["page"]]:
+            reason = "Unknown, excluded or overlaps the edited page"
+        elif changed(q, clean_from, b):
+            reason = "Changed during the comparison or pre-edit check"
+        elif CANDIDATES is not None:
+            trend = pretrend(q, early, middle, edit)
+            if trend is None:
+                reason = "Too few clicks in a pre-edit block"
+            elif abs(trend - page_trend) > PRETREND_MAX_GAP:
+                reason = "Pre-edit traffic trended differently"
+        if not reason:
+            members.append(q)
+        elif CANDIDATES is not None:
+            out["cmp_rejected"][key] = reason
     out["cmp_pages"] = len(members)
     out["cmp_names"] = ", ".join(q["label"] for q in members)
     if not members:
-        out["cmp_note"] = "No comparison possible: every comparable page changed"
-        return out
-    if str(a0) < FIRST_DAY:
-        out["cmp_note"] = f"No comparison possible: daily figures start on {FIRST_DAY}"
+        out["cmp_note"] = "No comparison: no eligible unchanged pages"
         return out
     g0, g1 = clicks(members, a0, b0), clicks(members, a, b)
     out["cmp_before"], out["cmp_clicks"] = g0, g1
@@ -159,6 +242,8 @@ for pg in P:
         if not r.get("cmp_final"):
             r.update(compare(pg, rs, j))
             r["cmp_final"] = j + 1 < len(rs) and b <= LAST
+        else:
+            r.setdefault("cmp_method", LEGACY)
         shown += r.get("cmp_change") is not None
         done.append(r)
 known = {id(r) for r in done}
@@ -171,10 +256,11 @@ for pg in P:
 loose = [c.get("id", c["date"]) for c in changes if c["page"] in starts and c["date"] not in starts[c["page"]]]
 
 meta = [m for m in V.get("meta", []) if m.get("label") != "Comparison"]
+method = (f"Configured pages must pass a pre-edit trend check (maximum {PRETREND_MAX_GAP} percentage-point gap)."
+          if CANDIDATES is not None else "Untouched-page comparisons are exploratory.")
 meta.append({"label": "Comparison", "value": (
-    f"Each stretch is set against the pages nobody changed from {CLEAN} days before the change to the end of the "
-    f"stretch. The whole site{' and ' + ', '.join(sorted(SKIP)) if SKIP else ''} never count. "
-    f"No figure under {GROUP_MIN} clicks on either side. A difference, not a cause.")})
+    f"{method} Only pages unchanged throughout the measured dates and clean period are eligible. "
+    f"No figure under {GROUP_MIN} comparison clicks on either side. Older closed results keep their method.")})
 json.dump({"rows": done, "meta": meta}, open(out_path, "w", encoding="utf-8"), ensure_ascii=False)
 print("ok", LAST, len(done), "stretches,", shown, "with a comparison figure")
 if loose:
