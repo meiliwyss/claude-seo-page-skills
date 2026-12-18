@@ -5,6 +5,7 @@
   "baseline": {"date": "2027-02-01", "what": "Tracking started"},
   "exclude_paths": ["/wp-content/"],
   "min_clicks": 20,
+  "compare": {"exclude": ["home"], "min_clicks": 50, "clean_days": 28},
   "conversions": {
     "channel": "Organic Search",
     "events": ["trial_booking", "class_signup"],
