@@ -4,6 +4,8 @@ By [Meili Wyss](https://meiliwyss.com).
 
 Four Claude skills for **creating a new SEO page or improving an existing one**, from keyword research and content planning to approved copy and post-launch measurement.
 
+The [SEO change tracker](skills/seo-change-tracker/SKILL.md) maps weekly Search Console traffic by page against a log of site changes. It includes a fictional example configuration, a Google Sheets Apps Script, and a Python refresh script. GA4 is optional.
+
 | Order | Skill | What it does |
 |---|---|---|
 | 1 | `keyword-strategy-gsc-surfer` | Keyword strategy for a page or site from Search Console, Google results and Keyword Surfer |

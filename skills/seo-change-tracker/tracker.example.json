@@ -1,0 +1,20 @@
+{
+  "site_name": "Lotus Studio (fictional example)",
+  "sheet_name": "Lotus Search Console weekly",
+  "first_week": "2027-01-06",
+  "baseline": {"date": "2027-02-01", "what": "Tracking started"},
+  "exclude_paths": ["/wp-content/"],
+  "min_clicks": 20,
+  "conversions": {
+    "channel": "Organic Search",
+    "events": ["trial_booking", "class_signup"],
+    "primary": "trial_booking"
+  },
+  "pages": [
+    {"page": "site", "label": "Whole site", "regex": "WHOLE"},
+    {"page": "home", "label": "Homepage", "regex": "^/$"},
+    {"page": "yoga", "label": "Yoga classes", "regex": "^/classes/yoga/"},
+    {"page": "pilates", "label": "Pilates classes", "regex": "^/classes/pilates/"},
+    {"page": "trial", "label": "Trial class", "regex": "trial-class"}
+  ]
+}
