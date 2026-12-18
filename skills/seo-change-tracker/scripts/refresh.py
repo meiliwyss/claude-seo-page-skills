@@ -31,17 +31,23 @@ CONV = CFG.get("conversions")                       # optional GA4 part, see tra
 wb = openpyxl.load_workbook(xlsx, read_only=True)
 status = {r[0]: str(r[1]) for r in wb["status"].iter_rows(values_only=True) if r and r[0]}
 LAST = D(status["latest_final_day"])
+AI_FROM = status.get("ai_coverage_from") or None
+AI_TO = status.get("ai_coverage_to") or None
 
 
 def rows(name):
     it = wb[name].iter_rows(values_only=True)
-    next(it)
-    return [(str(r[0])[:10], str(r[1]), r[2] or 0, r[3] or 0, r[4] or 0, r[5] or 0, r[6] or 0)
-            for r in it if r and r[0]]
+    header = next(it)
+    ai_column = header.index("ai_impressions") if "ai_impressions" in header else None
+    return [(str(r[0])[:10], str(r[1]), r[2] or 0, r[3] or 0, r[4] or 0,
+             (r[5] or 0) if len(r) > 5 else 0, (r[ai_column] or 0) if ai_column is not None else 0)
+            for r in it if r and r[0]], ai_column is not None
 
 
-WK, DY = rows("weekly"), rows("daily")
+(WK, WEEKLY_AI), (DY, DAILY_AI) = rows("weekly"), rows("daily")
 assert min(r[0] for r in DY) <= FIRST_WEEK, "the daily tab does not reach back to " + FIRST_WEEK
+AI_WEEKS = {row[0] for row in WK if row[1] == "(whole site)"} if WEEKLY_AI else set()
+AI_DAYS = {row[0] for row in DY if row[1] == "(whole site)"} if DAILY_AI else set()
 
 
 def match(rx, path):
@@ -52,10 +58,10 @@ def match(rx, path):
 
 def agg(data, rx):
     s = {}
-    for d, p, c, i, pos, ac, _ in data:
+    for d, p, c, i, pos, ac, ai in data:
         if match(rx, p):
-            t = s.setdefault(d, [0, 0, 0, 0])
-            t[0] += c; t[1] += i; t[2] += pos * i; t[3] += ac
+            t = s.setdefault(d, [0, 0, 0, 0, 0])
+            t[0] += c; t[1] += i; t[2] += pos * i; t[3] += ac; t[4] += ai
     return s
 
 
@@ -66,6 +72,18 @@ weeks = sorted({r[0] for r in WK if r[0] >= FIRST_WEEK})
 def week_of(d):
     n = (D(d) - D(FIRST_WEEK)).days
     return str(D(FIRST_WEEK) + dt.timedelta(n // 7 * 7))
+
+
+def ai_impressions(data, buckets, available, days_per_bucket=1):
+    if not (buckets and AI_FROM and AI_TO):
+        return None
+    first, last = D(buckets[0]), D(buckets[-1])
+    end = last + dt.timedelta(days_per_bucket - 1)
+    expected = range(0, (last - first).days + 1, days_per_bucket)
+    if (AI_FROM <= str(first) and str(end) <= min(AI_TO, str(LAST)) and
+            all(str(first + dt.timedelta(n)) in available for n in expected)):
+        return int(sum(data[x][4] for x in buckets if x in data))
+    return None
 
 
 # Conversions from Google search visitors, by landing page (GA4, consenting visitors only).
@@ -104,16 +122,17 @@ for pg in P:
     cv = conversions(rx) if GA else {}
     pr = conversions(rx, PRIMARY) if GA and PRIMARY else {}
     for x in weeks:
-        c, i, ps, ac = w.get(x, [0, 0, 0, 0])
+        c, i, ps, ac, _ = w.get(x, [0, 0, 0, 0, 0])
         ly = str(D(x) - dt.timedelta(364))
         weekly.append(dict(
             page=k, week=x, clicks=int(c), impressions=int(i),
             ctr=round(100 * c / i, 1) if i else None, position=round(ps / i, 1) if i else None, ai_clicks=int(ac),
+            ai_impressions=ai_impressions(w, [x], AI_WEEKS, 7),
             conversions=(cv.get(x, 0) if x >= GA_START else None) if GA else None,
             primary=(pr.get(x, 0) if x >= GA_START else None) if GA and PRIMARY else None,
             clicks_last_year=int(w[ly][0]) if has_ly and ly in w else (0 if has_ly and ly >= min(r[0] for r in WK) else None)))
     b4, l4 = weeks[-8:-4], weeks[-4:]
-    sm = lambda ws, j: int(sum(w.get(x, [0, 0, 0, 0])[j] for x in ws))
+    sm = lambda ws, j: int(sum(w[x][j] for x in ws if x in w))
     a, b = sm(b4, 0), sm(l4, 0)
     ly = int(sum(w.get(str(D(x) - dt.timedelta(364)), [0])[0] for x in l4)) if has_ly else None
     own = [c for c in changes if c["page"] == k]
@@ -126,6 +145,8 @@ for pg in P:
         page=k, label=pg["label"], before=a, latest=b, diff=b - a,
         change=round(100 * (b / a - 1)) if a >= MIN and b >= MIN else None,
         last_year=ly, impr_before=sm(b4, 1), impr_latest=sm(l4, 1), last_date=last["date"], last_what=last["what"],
+        ai_impr_before=ai_impressions(w, b4, AI_WEEKS, 7),
+        ai_impr_latest=ai_impressions(w, l4, AI_WEEKS, 7),
         before_label=span(b4), latest_label=span(l4), data_to=f"{LAST.day} {LAST:%B %Y}",
         cv_before=(sum(cv.get(x, 0) for x in b4) if full else None), cv_latest=(sum(cv.get(x, 0) for x in l4) if GA else None),
         pr_before=(sum(pr.get(x, 0) for x in b4) if full and PRIMARY else None),
@@ -153,26 +174,27 @@ for pg in P:
     for j, r in enumerate(mine):
         a = D(r["start"]) + dt.timedelta(1 if r["no"] else 0)
         b = D(mine[j + 1]["start"]) - dt.timedelta(1) if j + 1 < len(mine) else LAST
+        days = [str(a + dt.timedelta(n)) for n in range((b - a).days + 1)]
+        ai = ai_impressions(d, days, AI_DAYS)
         if (r.get("clicks") is not None and b <= old_to and j + 1 < len(mine)
                 and D(mine[j + 1]["start"]) <= old_to + dt.timedelta(1)):
+            if r.get("ai_impressions") is None:
+                r["ai_impressions"] = ai
             vers.append(r)
             continue
         if b < a:
             vers.append(dict(r, period=f"from {fmt(D(r['start']))}", days=None, clicks=None, per_week=None, change=None,
-                             impressions=None, ctr=None, position=None, ai_clicks=None))
+                             impressions=None, ctr=None, position=None, ai_clicks=None, ai_impressions=None))
             continue
-        days = [str(a + dt.timedelta(n)) for n in range((b - a).days + 1)]
-        c = sum(d.get(x, [0])[0] for x in days)
-        i = sum(d.get(x, [0, 0])[1] for x in days)
-        ps = sum(d.get(x, [0, 0, 0])[2] for x in days)
-        ac = sum(d.get(x, [0, 0, 0, 0])[3] for x in days)
+        totals = [d[x] for x in days if x in d]
+        c, i, ps, ac = (sum(row[index] for row in totals) for index in range(4))
         pw = round(c / len(days) * 7, 1)
         prev = vers[-1] if vers and vers[-1]["page"] == k else None
         ch = (round(100 * (pw / prev["per_week"] - 1))
               if prev and prev.get("clicks") and prev["clicks"] >= MIN and c >= MIN and prev["per_week"] else None)
         vers.append(dict(r, period=f"{fmt(a)} – {fmt(b)}", days=len(days), clicks=int(c), per_week=pw, change=ch,
                          impressions=int(i), ctr=round(100 * c / i, 1) if i else None,
-                         position=round(ps / i, 1) if i else None, ai_clicks=int(ac)))
+                         position=round(ps / i, 1) if i else None, ai_clicks=int(ac), ai_impressions=ai))
 
 src = f"Google Search Console via the Sheet \"{CFG.get('sheet_name', 'Search Console weekly')}\", web search, final data to {LAST}"
 for name, rs in [("weekly", weekly), ("pages", pages)]:
