@@ -10,7 +10,8 @@
     "min_clicks": 50,
     "clean_days": 28,
     "pretrend_max_gap_pp": 25,
-    "candidates": {"yoga": ["pilates"], "pilates": ["yoga"]}
+    "candidates": {"yoga": ["pilates"], "pilates": ["yoga"]},
+    "ai_impressions": {"min_page": 50, "min_group": 100}
   },
   "conversions": {
     "channel": "Organic Search",
