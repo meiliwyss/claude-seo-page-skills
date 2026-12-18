@@ -2,7 +2,7 @@
 
 By [Meili Wyss](https://meiliwyss.com).
 
-Four Claude skills for **creating a new SEO page or improving an existing one**, from keyword research and content planning to approved copy and post-launch measurement.
+Five Claude skills: four for **creating a new SEO page or improving an existing one**, from keyword research and content planning to approved copy and post-launch measurement, and a change tracker for the whole site.
 
 The [SEO change tracker](skills/seo-change-tracker/SKILL.md) maps weekly Search Console traffic by page against a log of site changes. It includes a fictional example configuration, a Google Sheets Apps Script, and a Python refresh script. GA4 is optional.
 
@@ -21,7 +21,7 @@ First used on kayjays.de `/kindergeburtstag-tanzen-muenchen/` (16.12.2026).
 
 ## How it is meant to be used
 
-- Each skill is `skills/<name>/SKILL.md`. Install the four folders as Claude skills and run them in order. Each one reads the previous one's output from a `claude/` folder in the project.
+- Each skill is `skills/<name>/SKILL.md`. Install the folders as Claude skills. Run the four page skills in order; each one reads the previous one's output from a `claude/` folder in the project. The change tracker runs on its own, weekly, for the whole site.
 - The skills are written for one operator and name her ("Meili approves the draft"). Read that as the person who runs the skill, or replace the name.
 - Every step ends in a document the operator approves. Copy goes onto a site only after a separate ruling.
 - `keyword-strategy-gsc-surfer` needs Search Console access, Chrome with the Keyword Surfer extension, and Claude in Chrome. It includes a script that reads Google results pages in that browser. Google's spam policies prohibit automated queries, so the skill caps the script at 8 searches per strategy, and it can be skipped.
