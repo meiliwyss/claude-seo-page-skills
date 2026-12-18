@@ -4,7 +4,7 @@ By [Meili Wyss](https://meiliwyss.com).
 
 Five Claude skills: four for **creating a new SEO page or improving an existing one**, from keyword research and content planning to approved copy and post-launch measurement, and a change tracker for the whole site.
 
-The [SEO change tracker](skills/seo-change-tracker/SKILL.md) maps weekly Search Console traffic by page against a log of site changes. It includes a fictional example configuration, a Google Sheets Apps Script, a Python refresh script, and a comparison script that sets each change against the pages nobody edited. GA4 is optional.
+The [SEO change tracker](skills/seo-change-tracker/SKILL.md) maps weekly Search Console traffic by page against a log of site changes. For an AEO test, it can compare Google AI impressions on edited pages with similar untouched pages over the same dates. It includes a fictional example configuration, a Google Sheets Apps Script, a Python refresh script, and a comparison script that sets each change against the pages nobody edited. GA4 is optional.
 
 | Order | Skill | What it does |
 |---|---|---|
