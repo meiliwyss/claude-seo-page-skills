@@ -29,6 +29,14 @@ It has four parts:
 - **Seasonality.** Call something seasonal only after comparing the same weeks of the previous year.
 - **Conversions.** GA4 counts only visitors who accept cookies. Say so every time conversions are shown, and treat them as a direction, not a total.
 
+## Testing Google AI visibility
+
+Use **Google AI impressions** as the primary visibility metric for a planned test. Keep AI clicks as a secondary metric. Search Console's Web generative AI scope covers surfaces such as AI Overviews and AI Mode. The count describes Google exposure and provides no data about ChatGPT, unique users or how often a page was mentioned without a link. [Google's API documentation](https://developers.google.com/search/blog/2026/12/search-console-api-ai-platforms)
+
+Set `compare.ai_impressions` to `{"min_page": 50, "min_group": 100}` to add an independent AI comparison beside the click comparison. Set the edited and comparison page groups before publishing. For a planned batch, group pages with similar intent and seasonal demand, log the same change on the same date, and leave the comparison group untouched. Compare the same dates for both groups and check their eight pre-edit weeks using AI impressions. The thresholds are configurable reporting floors. Expect noisy figures at low volumes and repeat promising results on a second group before rolling out the edit.
+
+Each `versions` row can include `ai_comparison` with `page_before`, `page_after`, `control_before`, `control_after`, `control_names`, `page_change`, `control_change`, `gap_pp`, `note`, and rejected candidates. The changes compare impressions per week. The percentage-point gap is the edited group's growth minus its comparison group's growth. Display the raw counts when available and use the reason when a gap is unavailable. The gap describes relative movement over those dates. Keep Google updates, closures and other changes visible as context.
+
 ## Setup
 
 Ask Meili for anything not in this list, through AskUserQuestion: the site, its Search Console property, the GA4 property and conversion events if any, the page groups, the baseline date and any known closures.
@@ -39,7 +47,7 @@ Ask Meili for anything not in this list, through AskUserQuestion: the site, its 
    - The OAuth consent screen published "In production". In "Testing" the approval expires after 7 days and the weekly run stops. Check after the second weekly run that the approval still holds.
    - A `setup` function run once by hand (loads the history and creates the timer), then `refresh` on the timer. A GA4 error must never stop the Search Console part; it goes to `ga_error`.
    - Address variants of one page (http, https, www, `#` fragments) added together; old and new addresses of a moved page kept as separate rows.
-   - `status`: two columns, label and value. Rows `last_run_utc`, `latest_final_day` (the last day Search Console counts as final), `fetched_from`, and `ga_error` (empty when GA4 worked).
+   - `status`: two columns, label and value. Rows include `last_run_utc`, `latest_final_day` (the last day Search Console counts as final), `fetched_from`, `ai_coverage_from`, `ai_coverage_to`, and `ga_error` (empty when GA4 worked). Run the updated collector once before enabling AI comparisons. Periods outside confirmed AI coverage are unavailable even if the Sheet has zeros there.
    - `weekly`: `week_start, path, clicks, impressions, position, ai_clicks, ai_impressions`. Weeks start on the weekday of `first_week`. One row per week for `(whole site)` and one per page path. Reach back at least 16 months, so the same weeks of the previous year exist.
    - `daily`: the same columns with `date` in place of `week_start`, from at least `first_week` on.
    - `ga_landing` (optional): `date, landing_page, channel, event, count`.
@@ -60,16 +68,16 @@ All are JSON files `{"rows": [...], "meta": [{"label", "value"}]}`.
 | `titles` | daily monitor or weekly fallback | `id, page, url, title, description, robots, canonical, modified`; optional `observations` with field, old and new values and `first_seen_at`; meta `Checked` |
 | `google` | weekly task | `id` (A, B, …), `name, type, start, end, note, url`; meta `Checked` |
 | `closures` | Meili | `start, end, name` |
-| `weekly` | `refresh.py` | per page and week: clicks, impressions, CTR, position, AI clicks, conversions, clicks a year earlier |
-| `versions` | `refresh.py`, then `compare.py` | one row per stretch between changes with clicks and change, followed by comparison pages (`cmp_pages`, `cmp_names`), counts (`cmp_before`, `cmp_clicks`) and change (`cmp_change`), the page against them as a range (`rel_low`, `rel_high`), or the reason for none (`cmp_note`). `cmp_method` labels matched, exploratory or older closed results, and `cmp_rejected` records exclusions for named candidates. |
-| `pages` | `refresh.py` | per page: latest four weeks against the four before and the same weeks a year earlier, last change |
+| `weekly` | `refresh.py` | per page and week: clicks, impressions, CTR, position, AI clicks, `ai_impressions`, conversions, clicks a year earlier |
+| `versions` | `refresh.py`, then `compare.py` | one row per stretch between changes with clicks, `ai_impressions`, and click comparisons. `cmp_method` labels matched, exploratory or older closed results, `cmp_rejected` records exclusions, and optional `ai_comparison` holds the AI visibility readout. |
+| `pages` | `refresh.py` | per page: latest four weeks against the four before and the same weeks a year earlier, last change, `ai_impr_before` and `ai_impr_latest` |
 
 `kind` is one of: Search title, Description, Title and description, Indexing, Address, New page, Page removed, Text, Layout, Relaunch. `skills` lists the Claude skills used to make the change, `method` says how it was made in a few words ("By hand", "Skills not known").
 
 ## What the page shows
 
 - **Overview:** whole-site clicks for the latest four weeks, against the four before and the same weeks a year earlier; conversions from Google visitors if set up; how many pages are free to edit and how many are waiting; closures in the period.
-- **One page:** a weekly chart of the chosen metric with a line at each change, grey bands for Google updates and shaded closures; a next-edit flag with the same Google update letter tags as the selected row in All pages; the table of stretches between changes with the comparison method and result or the reason why there is no comparison. Use the existing tags and their update details in both views so they stay in sync when the selected page changes. Show pending observations as "First seen <date> · publication date unconfirmed" alongside the change log.
+- **One page:** a weekly chart of the chosen metric with a line at each change, grey bands for Google updates and shaded closures; a next-edit flag with the same Google update letter tags as the selected row in All pages; the table of stretches between changes with the comparison method and result or the reason why there is no comparison. Offer Google AI impressions as a chart metric and show its comparison separately from clicks. Use the existing tags and their update details in both views so they stay in sync when the selected page changes. Show pending observations as "First seen <date> · publication date unconfirmed" alongside the change log.
 - **All pages:** each page with its next-edit date, the two four-week totals and the change, sorted by clicks.
 - **Google updates** and **Change log**, each as a table. The log can be filtered to one page or to changes made with Claude skills.
 - Every number shows its source and how fresh it is. The page text never says that a change worked.
