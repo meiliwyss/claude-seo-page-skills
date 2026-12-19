@@ -50,12 +50,16 @@ Change only what makes the copy easier; leave a sentence that already works.
 - Every number, unit, price, date, age and name stays, with its condition in the same sentence.
 - Keep every qualifier: uncertainty, probability, frequency, cause, scope, condition. Remove a hedge ("may help", "usually") only when the confirmed source supports the stronger wording exactly. Cut empty intensifiers ("very", "truly") only.
 - Keep the actor, recipient, permission and obligation identical. "Wir lassen dich unsere Materialien verwenden" is not "Wir nutzen unsere Materialien".
+- Do not reframe a claim while rewording it. A new phrase must not add an assumption the old one did not make: "failed retrievals" is not "how often it missed the right passage" (that assumes one right passage exists).
 - No new numbers in publishable copy, including totals. If a calculation would help the reader, put it in the report with its confirmed inputs and assumptions for approval. Numbers already in the copy are written in digits.
 - Keep evidence, method, attribution and limits. Cut background only when it is not evidence for a claim and the reader does not need it to trust or act; flag each cut against the answer table.
 
 **Words**
 - Prefer the everyday word the reader already uses: buy, help, about, start, need (GOV.UK). German: verbs over noun phrases ("wir beraten dich", not "die Beratung erfolgt durch uns"; "wir prüfen", not "wir unterziehen einer Prüfung").
 - Jargon test: does this reader understand the term in this context? Not: would they say it themselves. Keep established specialist vocabulary that names a real discipline or distinguishes services ("observational drawing"); explain it only if the reader likely does not know it and a misunderstanding would affect their decision.
+- Precise terms the reader knows are not jargon, and swapping them costs precision. Keep them: "record", "failed retrievals", "Datensatz". For expert readers, and on portfolio and case-study pages where the reader is judging expertise, the right technical word is part of the proof; replace it only when it is wrong or the reader cannot know it.
+- Swap test: before replacing any word, check that the new word means exactly the same here. A defined or house term ("readout") is not a synonym of an everyday word ("measurement"); if they can mean different things, keep the original.
+- Plain is not administrative or folksy. Avoid stiff official phrasing (Amtsdeutsch in German) and avoid casual idioms that blur the meaning; pick the wording a careful expert would say aloud.
 - Explanation, when needed: once, beside the term, under 15 words. Never define terms the intended reader knows (no CTR definition for SEO managers), and do not add analogies to ideas that are already clear. Over-explaining is a fail, the same as jargon.
 - Abbreviations: spell out on first use unless this reader uses the short form.
 - Keep the names the copy already uses for each service, place and offer; do not introduce a second name for the same thing.
@@ -63,9 +67,10 @@ Change only what makes the copy easier; leave a sentence that already works.
 **Sentences**
 - One main idea per sentence, but related facts that make a deciding answer stay together. Every deciding answer must still name its subject and stay accurate when quoted alone: "The adult trial lesson lasts 60 minutes and costs €15" is not split into "... It costs €15."
 - Review English sentences over 25 words and German over 20. Split only when the result reads better, keeps every relationship and sounds natural. Never split into a string of short fragments. Simple subordinate clauses are fine in Einfache Sprache.
+- The edits that help most (first test, 19.12.2026): splitting a sentence that carries two claims, so each claim can be read and checked alone; naming the referent where "it", "this" or a bare noun is ambiguous ("the terms" to "the terms and conditions"); attaching an explanation clearly to the thing it explains. Do these first; word swaps come last and are the most likely to lose.
 - Active voice when the actor matters to the reader.
 - Order: for an instruction, the prerequisite comes first ("If you get the confirmation, pay the deposit"). For a descriptive answer, the answer comes first with its material condition in the same sentence.
-- German: no Schachtelsätze; keep the verb close to its subject; Anglizismen only where the reader uses them.
+- German: no Schachtelsätze; keep the verb close to its subject; Anglizismen only where the reader uses them. Professional German forms such as "bei Letzterem" are fine where they avoid clumsy repetition, and a colon may introduce the explanation of a rule.
 - Address: keep du, ihr or Sie, grammatical number, pronouns, possessives, imperative forms and the approved gender style.
 
 **Ideas: simplified, not over-explained**
@@ -88,6 +93,7 @@ Change only what makes the copy easier; leave a sentence that already works.
 | Keywords | Every protected occurrence is in the same field, section, position and wording. Every heading keeps its intent and modifiers. No other page's target was added. |
 | Facts | Every numeric fact matches by subject, value, unit, currency, scope, condition and source. A matching list of numbers alone is not a pass. No qualifier removed or strengthened. Actor, permission and obligation unchanged. |
 | Comprehension | For each changed section, answer the visitor's approved question using only the new text, then compare with the answer from the old. Reject any edit that makes it less precise, less complete or harder to find. |
+| Blind pair test (optional, recommended for a new page type) | Give a second model each old and new sentence as an unlabelled pair in random order, with the reader and the criteria (accuracy before simplicity, change in meaning). Never include which version is the edit. Drop every edit that loses or changes meaning, and treat a win rate near 50 % as a sign the pass is swapping words instead of fixing structure. |
 | Scope | No edit in keep, held, excluded or out-of-scope text. |
 | Standalone | Every deciding answer, FAQ, card and expandable block still names its subject. |
 | Upstream | Each `landing-page-copy-draft` check an edit touches (Facts, Lift, Answer table, Voice, Tells, Claims) is rerun. |
