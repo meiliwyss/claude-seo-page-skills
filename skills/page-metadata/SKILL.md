@@ -39,7 +39,7 @@ Metadata has two jobs, in this order: tell the searcher truthfully what the page
 - **One title per page, unique on the site,** except pagination: pages 2 and later of an archive may repeat the first page's title and description, and their template variables (`%%page%%`) stay. One main search group per page: a title never targets a search the strategy gave to another page.
 - **True alone.** A number in a title must be true without the sentence that explains it ("ab 200 €" for a base price). "Free", a year or a count only where the page delivers it.
 - **Stable facts only.** Put a fact in metadata only if it changes no faster than someone edits the page: a fixed base price, an age, a format. Not a lowest price that depends on stock, a sale price with an end date, or a teacher pulled from a generated timetable, unless someone owns checking it (see Go-live).
-- **Same subject as the H1,** not necessarily the same words. The H1, slug, description and title must all describe the same page.
+- **Same subject as the H1,** not necessarily the same words. The H1, slug, description and title must all describe the same page. This skill checks the match but never writes or changes the H1: the content brief decides it and the copy draft writes it. If the H1 itself looks wrong, flag it for the brief.
 - **No stuffing, no boilerplate, no square brackets, no second brand, no vague labels ("Home", "Willkommen").** Same language and script as the page.
 - **Separators:** at most one en dash inside the subject (between subject and fact) and the pipe before the brand.
 - **Brand:** the trading name the client uses in titles, spelled as the client spells it, once.
