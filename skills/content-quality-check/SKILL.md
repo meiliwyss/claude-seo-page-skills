@@ -74,7 +74,7 @@ List each as available, missing or not applicable: the page (file, not retyped),
 
 ## Repetition script
 
-Run on the page file with `python3 -I`, never on retyped text. It parses HTML or Markdown into blocks (headings H1 to H6, paragraphs, list items, table cells, definition lists, captions), drops nav, footer, scripts, styles, SVG, templates and in-page link lists, keeps Markdown link labels and drops their URLs. It reports: exact repeats of any length with every location; 5-word runs inside blocks in 3+ places; near-identical sentences, flagging differing numbers, days and negation; and for each `--set`, its traversals in reading order (a list, table or section's text naming nearly all items with at least 8 words per item; shorter is a mention) and how many items have their own heading. It proposes candidates; it decides nothing. It misses paraphrases: that is what the claim map is for. A copy with the regression tests lives in the project files at `skills/content-quality-check/`.
+Run on the page file with `python3 -I`, never on retyped text. It parses HTML or Markdown into blocks (headings H1 to H6, paragraphs, list items, table cells, definition lists, captions), drops nav, footer, scripts, styles, SVG, templates and in-page link lists, keeps Markdown link labels and drops their URLs. It reports: exact repeats of two words or more (or shorter if they hold a number or day) with every location; 5-word runs inside blocks in 3+ places; near-identical sentences, flagging differing numbers, days and negation; and for each `--set`, its traversals in reading order (a list, table or section's text naming nearly all items with at least 8 words per item; shorter is a mention) and how many items have their own heading. It proposes candidates; it decides nothing. It misses paraphrases: that is what the claim map is for. A copy with the regression tests lives in the project files at `skills/content-quality-check/`.
 
 ```python
 #!/usr/bin/env python3
@@ -168,7 +168,7 @@ def main():
     ap.add_argument('--max', type=int, default=25)
     a = ap.parse_args()
     src = open(a.page, encoding='utf-8').read()
-    if re.search(r'(?i)<(p|h[1-6]|li|div)\b', src):
+    if re.search(r'(?i)<(p|h[1-6]|li|div|td|th|table|dl|dt|dd|ul|ol|figure|figcaption|section|article|main|blockquote)\b', src):
         p = Page(); p.feed(src); p.flush()
         nav = {u for u in p.navunits if not u.startswith('not:') and 'not:' + u not in p.navunits}
         blocks = [b for b in p.blocks if b[2] not in nav]   # in-page link lists are navigation
@@ -181,14 +181,14 @@ def main():
     loc = lambda o: f'{o[0]} [{o[1]}] {o[2]}'
 
     print(f'# {len(blocks)} blocks, {len(occ)} sentences\n')
-    # 1 exact repeats, any length (short German answers included), headings excluded
+    # 1 exact repeats: two words or more, or any length with a number or day; headings excluded
     groups = collections.defaultdict(list)
     for o in occ:
         if o[1] != 'h': groups[' '.join(words(o[4]))].append(o)
     print('## Exact repeats (same sentence more than once)')
     k = 0
     for key, g in sorted(groups.items(), key=lambda x: -len(x[1])):
-        if len(g) > 1 and len(key.split()) >= 3:
+        if len(g) > 1 and (len(key.split()) >= 2 or FACT.search(g[0][4])):   # short answers count too
             k += 1; print(f'- {len(g)}x in {len({o[2] for o in g})} section(s): "{g[0][4]}"')
             for o in g: print(f'    {loc(o)}')
             if k >= a.max: break
@@ -256,7 +256,7 @@ if __name__ == '__main__':
 
 ## Tests
 
-Before changing the script or the thresholds, run the regression suite (`skills/content-quality-check/tests/run_tests.py` in the project files) and keep it green. It holds: the old Four R's page EN and DE (must fail the set check), the restructured EN page (must pass, one section per R), and EN and DE fixtures for each script failure found in review (repeats inside one section, HTML and Markdown parity, link URLs, list items, H5 headings, nav and template content, short German answers, "z. B.", Monday against Tuesday, can against cannot). Add the restructured German page when it exists, and add a case for every new false positive or miss.
+Before changing the script or the thresholds, run the regression suite (`tests/content-quality-check/run_tests.py` in the private seo-page-skills repo; it is not published) and keep it green. It holds: the old Four R's page EN and DE (must fail the set check), the restructured EN and DE pages (must pass, one section per R), and EN and DE fixtures for each script failure found in review (repeats inside one section, HTML and Markdown parity, table-only HTML, link URLs, list items, H5 headings, nav and template content, short German answers such as "Nur montags.", "z. B.", Monday against Tuesday, can against cannot). Add a case for every new false positive or miss.
 
 ## Languages
 
