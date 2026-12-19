@@ -2,39 +2,76 @@
 
 By [Meili Wyss](https://meiliwyss.com).
 
-Eight Claude skills: four for **creating a new SEO page or improving an existing one**, from keyword research and content planning to approved copy and post-launch measurement, one for **page metadata** (search title, meta description, focus keyphrase, Open Graph fields and slug), one **content quality check** (repetition and structure across a page), one for **plain language** (making approved copy easier to understand in English or German), and a change tracker for the whole site.
+Plan a new page, update an existing one, and check what happened after publication. Each workflow follows the [Agent Skills format](https://agentskills.io/specification). Use the same instructions in Claude, ChatGPT, Codex or another assistant that reads Markdown. Keep the same project files when you switch tools.
 
-The [SEO change tracker](skills/seo-change-tracker/SKILL.md) maps weekly Search Console traffic by page against a log of site changes. It includes a fictional example configuration, a Google Sheets Apps Script, a Python refresh script, and a comparison script that sets each change against the pages nobody edited. GA4 is optional.
+## Try one skill
+
+Open [Content quality check](skills/content-quality-check/SKILL.md) and supply a page as Markdown or HTML. Try this request in a fresh conversation.
+
+> Review this page for a parent booking a first class. Which questions go unanswered? Flag repetition, but keep the required cancellation notice beside each form. Give me findings only. Say which checks you could not run.
+
+A reviewer can assess wording and structure from supplied text. The repetition script needs the source file and Python. Missing checks produce a partial review.
+
+## Choose a workflow
 
 | Order | Skill | What it does |
 |---|---|---|
-| 1 | `keyword-strategy-gsc-surfer` | Keyword strategy for a page or site from Search Console, Google results and Keyword Surfer |
-| 2 | `landing-page-content-brief` | Turns the approved strategy into a content brief (sections, fact sheet, proof, client questions) |
-| 3 | `landing-page-copy-draft` | Writes new page copy or updates existing copy from the approved brief |
-| 3a | `page-metadata` | Writes, measures and ships the search title, meta description, focus keyphrase, Open Graph fields and slug; called by the brief and the copy draft, or run alone for a metadata-only change or audit |
-| 3b | `content-quality-check` | Checks the whole page for missing answers, the same idea told more than once, sections doing the same job and late proof; reports findings for approval, with a repetition script; runs after the copy draft |
-| 3c | `plain-language-pass` | Makes the approved copy easier to understand (plain words, no jargon, no over-explaining) in English or German, without touching the keyword strategy, facts or approved scope; runs after the copy draft |
-| 4 | `page-change-impact-readout` | Sets the measurement plan before launch and reports initial performance for new pages or compares an existing page with its baseline |
+| 1 | [keyword-strategy-gsc-surfer](skills/keyword-strategy-gsc-surfer/SKILL.md) | Keyword strategy for a page or site from Search Console, Google results and optional Keyword Surfer estimates |
+| 2 | [landing-page-content-brief](skills/landing-page-content-brief/SKILL.md) | Turns the approved strategy into a content brief (sections, fact sheet, proof, client questions) |
+| 3 | [landing-page-copy-draft](skills/landing-page-copy-draft/SKILL.md) | Writes new page copy or updates existing copy from the approved brief |
+| 3a | [page-metadata](skills/page-metadata/SKILL.md) | Writes, measures and ships the search title, meta description, focus keyphrase, Open Graph fields and slug with field-level approval |
+| 3b | [content-quality-check](skills/content-quality-check/SKILL.md) | Checks the whole page for missing answers, the same idea told more than once, sections doing the same job and late proof |
+| 3c | [plain-language-pass](skills/plain-language-pass/SKILL.md) | Makes the approved copy easier to understand (plain words, no jargon, no over-explaining) in English or German, without touching the keyword strategy, facts or approved scope. Runs after the copy draft |
+| 4 | [page-change-impact-readout](skills/page-change-impact-readout/SKILL.md) | Sets the measurement plan before launch and reports initial performance for new pages or compares an existing page with its baseline |
+| Weekly | [seo-change-tracker](skills/seo-change-tracker/SKILL.md) | Compares Search Console traffic before and after each edit with pages left untouched. Records Google updates and closures. GA4 is optional. |
 
-**New page.** Validate demand and the page's role, build the brief from confirmed client facts, write the page, then verify and measure the launch at 4, 8 and 12 weeks.
+**New page.** Check demand and agree on the page’s role. Draft from confirmed facts. Set a baseline before publishing and review launch progress at 4, 8 and 12 weeks.
 
-**Existing page.** Record the live answers and baseline, make the approved edits, then measure what changed against a suitable comparison when available.
+**Existing page.** Save the answers visitors rely on, choose a comparison before reading results and record the baseline. Check the approved changes on the live page before assessing traffic.
 
-First used on kayjays.de `/kindergeburtstag-tanzen-muenchen/` (16.12.2026).
+## Use the same files across assistants
 
-## How it is meant to be used
+1. **With skill support**, install the complete folder under `skills/` for each workflow you want. Keep scripts and example files with their skill. For a local project, copy these folders into `.claude/skills/` for Claude Code or `.agents/skills/` for Codex. In ChatGPT desktop, use the skill importer if available. Confirm which skills were loaded.
+2. **In a regular chat**, attach or paste the relevant `SKILL.md` and the current inputs. Supply linked instructions or scripts if needed. Ask for the output as a named Markdown document. Carry that document into the next chat.
+3. **Keep client files private.** Use a separate project folder per client, outside this repository. New projects start in `seo/`. Existing projects can stay in `claude/`. If both contain records, select one before continuing. Use a stable page identifier across steps.
 
-- Each skill is `skills/<name>/SKILL.md`. Install the folders as Claude skills. Run the four page skills in order; each one reads the previous one's output from a `claude/` folder in the project. The change tracker runs on its own, weekly, for the whole site.
-- The skills are written for one operator and name her ("Meili approves the draft"). Read that as the person who runs the skill, or replace the name.
-- Every step ends in a document the operator approves. Copy goes onto a site only after a separate ruling.
-- `keyword-strategy-gsc-surfer` needs Search Console access, Chrome with the Keyword Surfer extension, and Claude in Chrome. It includes a script that reads Google results pages in that browser. Google's spam policies prohibit automated queries, so the skill caps the script at 8 searches per strategy, and it can be skipped.
+For example, pass `seo/keyword-strategy-yoga.md` and `seo/client-facts.md` to the brief writer. After approval, pass `seo/content-brief-yoga.md` with those inputs to the copy writer. Keep the answer table and decisions in `seo/copy-draft-yoga.md`. Include the approved version and pending decisions whenever you switch assistants. Publishing always needs separate approval.
 
-## Status
+## Which tools are optional?
 
-Working copies, first written in December 2026. The skills label what is measured, what is a hypothesis and what is unverified, and none of them promises a ranking or an AI citation. This repository holds the published copies; the working versions live in a Claude account and may be ahead.
+| Task | With tools | Without them |
+|---|---|---|
+| Keyword research | Read Search Console and local results. Keyword Surfer is optional. | Use dated exports and screenshots. Leave feasibility unknown without verified local results. |
+| Copy checks | Python 3 for repetition, `textstat` for readability, Node.js with Playwright and Chromium for pixel widths | Report skipped checks and unmeasured values. Never estimate a score or width. |
+| Impact readout | Run calculations on scoped exports, then schedule the next check if requested | Return the plan, available counts and check dates. Mark uncomputed comparisons pending. |
+| Change tracker | Run the [local workbook steps](skills/seo-change-tracker/SKILL.md#local-run) with Python 3 and `openpyxl`. Google Sheets collection and a hosted dashboard are optional. | Review existing datasets or a supplied report. A chat alone cannot refresh data or schedule work. |
+
+## Compare two assistants
+
+Start fresh conversations with the same skill version, tool access and inputs. For a quick test of [Plain language](skills/plain-language-pass/SKILL.md), provide just this request.
+
+> Make this simpler for parents. “The trial class costs €9 for first-time students aged 16 and over. Booking closes at 18:00 the day before.” I have no approved strategy or brief yet.
+
+Both assistants should return a diagnostic review only. The skill requires an approved strategy and either a full brief or a Brief-lite before rewriting. For a second test, supply the approved documents, allowed edits and answer table. Compare the results blind. Reject any version that changes the price, eligibility or deadline, or claims measurements it did not run.
+
+Try these additional checks on the same fictional studio. Each should give the same decision across assistants even if the wording differs.
+
+| Workflow | Input or constraint | Expected behavior |
+|---|---|---|
+| Keyword strategy | Client enquiries but no local results | Leave feasibility unknown. Label any main group provisional. |
+| Content brief | No approved keyword strategy | Ask for the strategy or offer to prepare it. Leave the brief on hold. |
+| Copy draft | A full rewrite with an unapproved brief | Hold the rewrite. A targeted edit is a separate scope. |
+| Metadata | No pixel measurement tool | Mark widths unmeasured and give the reason. |
+| Content quality | Page text only, no Python | Review the text and report a partial check. |
+| Impact readout | Search Console coverage is incomplete | Leave that metric pending. Keep the original window. |
+| Change tracker | Missing workbook and no scheduler | Return a setup plan and manual steps. Do not claim a refresh or a scheduled run. |
+
+## Background
+
+The original page workflow was first used on [KayJays](https://kayjays.de/kindergeburtstag-tanzen-muenchen/) on 16 December 2026. These are working copies. They distinguish measurements from hypotheses and unverified claims.
 
 ## Credit and license
 
 The content-brief and copy-draft skills apply Meili Wyss's AEO framework (Four R's and Credibility Framework); credit it to her wherever it is quoted. Ideas re-expressed from other open-source skills are credited at the end of the `SKILL.md` that uses them.
 
-The skills and documentation are licensed under [CC BY 4.0](LICENSE): use and adapt them freely, with credit to Meili Wyss. The scripts (`.py` and `.gs` files) are licensed under the [MIT License](LICENSE-CODE).
+The skills and documentation are licensed under [CC BY 4.0](LICENSE): use and adapt them freely, with credit to Meili Wyss. The optional browser reader retains the original skill’s CC BY 4.0 license. The Python and Apps Script files (`.py` and `.gs`) are licensed under the [MIT License](LICENSE-CODE).

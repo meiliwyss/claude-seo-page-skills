@@ -1,11 +1,18 @@
 ---
 name: "page-change-impact-readout"
-description: "Use when Meili launches a new page or updates an existing page. Set the measurement plan and run 4-, 8- and 12-week readouts using Search Console, enquiries, GA4 and AI visibility where available."
+description: "Plan measurement before a page launch or edit, or assess it at 4, 8 and 12 weeks using Search Console, enquiries, GA4 and AI visibility where available."
 ---
 
 # New-page launch and page-change readout
 
 **Baseline** mode records a new page's launch or an existing page's change and sets the measurement plan. **Readout** mode reports a new page's first results, or compares an existing page's finished post-change window with its baseline. Changes released together are one package. A new URL that replaces a page is a replacement or migration: record the predecessor, track both URLs where possible, and compare across them only if intent, attribution and tracking match.
+
+## Working across tools
+
+- The operator is the person responsible for this project. Ask for decisions in plain language, using chat or a question form. Without a reply, record the decision as pending. Approval of a document never authorizes publishing.
+- Use one private folder per project. Resolve `seo/` to the existing workflow folder, including legacy `claude/`, or use `seo/` for a new project. If more than one folder has records, ask which to use. Never move or merge records automatically.
+- Without file access, use supplied documents and return the complete output under its suggested filename. Mark it unsaved. If another skill is missing, use its supplied instructions or approved output where sufficient. Flag any remaining checks as unverified and stop work that depends on them.
+- Accept original exports with dates, filters, scope and finality evidence. If code execution is unavailable, deliver the plan and any verified source counts. Leave calculated comparisons and dependent verdicts pending. Do not simulate an unavailable assistant.
 
 ## Baseline
 
@@ -14,14 +21,14 @@ description: "Use when Meili launches a new page or updates an existing page. Se
 3. **Freeze the scope**, and use the same definitions in every window. Search Console: property, Google-selected canonical if verified, search type, country, device, approved query cohort. GA4: property, URL or landing-page filter, channel scope, event, form ID, attribution rule and counting method. A rate needs numerator and denominator matched by source, page, date and traffic scope. A sitewide form count is context and labelled as such.
 4. **Freeze the before window (page update).** The 28 reporting days immediately before publication day, per source, publication day left out. Save the exact dates even while recent ones are not final, and backfill those fixed dates once they are. Add longer history (since launch, or up to 16 months) with monthly Search Console clicks as context. A metric without comparable history gets after counts. A genuinely new page has no before window: record pre-launch history as not applicable, use the launch counts as the starting record, and optionally save the same period for the target queries sitewide or for related pages as context.
 5. **Choose comparison pages (existing page), before reading post-change data:** unchanged pages with similar intent, audience, template and seasonal demand. Record their URLs, why each is in and any exclusions, and test them with the rule below. The whole site is context. For a new page, related pages and site trends are descriptive benchmarks only.
-6. **Optional AI spot-check.** Freeze 5 to 10 unbranded questions (from the brief's question map where one exists) and one branded control, plus assistant, mode, language, location and account state. Run each question three times before launch or the edit if feasible and repeat at the 8-week readout; a new page without a pre-launch run labels its first run the first observation. Save answers and source URLs. Report raw counts per assistant and question: this page linked, other pages linked, business named, business recommended, wrong facts. Keep the branded control and failed or non-search runs separate. A recurring wrong price or time is a finding to fix; changes in counts are observations from those runs, never proof. If the assistant is unavailable, give Meili the exact question list. Carry the content brief's AEO framework status if useful.
+6. **Optional AI spot-check.** Freeze 5 to 10 unbranded questions (from the brief's question map where one exists) and one branded control, plus assistant, mode, language, location and account state. Run each question three times before launch or the edit if feasible and repeat at the 8-week readout; a new page without a pre-launch run labels its first run the first observation. Save answers and source URLs. Report raw counts per assistant and question: this page linked, other pages linked, business named, business recommended, wrong facts. Keep the branded control and failed or non-search runs separate. A recurring wrong price or time is a finding to fix; changes in counts are observations from those runs, never proof. If the assistant is unavailable, give the operator the exact question list. Never fill in test results from the assistant currently writing the report. Carry the content brief's AEO framework status if useful.
 
 ## Answer table
 
-The answer table lives in the copy draft (`claude/copy-draft-<page>.md`) and is defined in `landing-page-copy-draft`, section "Answer table". Do not build a second one here.
+The answer table lives in the copy draft (`seo/copy-draft-<page>.md`) and is defined in `landing-page-copy-draft`, section "Answer table". Do not build a second one here.
 
 - Baseline: link the table from the baseline document and confirm its Live check column is filled for the shipped version. If it is empty, or the page changed without a copy draft, follow the Answer table section of `landing-page-copy-draft`; only when no copy draft exists does the table live in the baseline document.
-- Readouts: use the table for what actually shipped and any unresolved row. A portfolio example for Meili uses real, redacted rows (an answer preserved, a claim corrected or held, an action verified) and only what the record supports.
+- Readouts: use the table for what actually shipped and any unresolved row. A portfolio example for the operator uses real, redacted rows (an answer preserved, a claim corrected or held, an action verified) and only what the record supports.
 
 ## Date rules
 
@@ -29,7 +36,7 @@ The answer table lives in the copy draft (`claude/copy-draft-<page>.md`) and is 
 - **Time zones.** Each source uses its own reporting time zone: Search Console Pacific Time, GA4 the property's, forms their own recorded basis. Convert timestamps to that source's dates before excluding publication and anchor days. Where boundaries differ enough to make a combined rate unreliable, keep the metrics separate.
 - **Windows.** Three consecutive 28-day windows from the first reporting day after the anchor: days 1–28 (4 weeks), 29–56 (8 weeks), 57–84 (12 weeks). An existing page's before window stays fixed.
 - Run each readout only when its window closes and its data is final. For Search Console, record the last verified final date (report or date-grouped API data); if the API gives the first incomplete date, end the window before it and verify coverage for the requested scope. The three-day lag is only a planning estimate. When completeness cannot be verified, mark that metric pending, keep its planned dates and report final metrics from other sources. Record the exact period and extraction date for each source.
-- Offer three read-only scheduled checks from the baseline document. One that runs before the data is final reports what is pending and the next check date. Never shorten or reuse a window to make a check pass.
+- Offer three read-only checks from the baseline document. If scheduling is unavailable or unapproved, list the dates and instructions for manual checks. One that runs before the data is final reports what is pending and the next check date. Never shorten or reuse a window to make a check pass.
 
 ## Check the comparison
 
@@ -45,7 +52,7 @@ Use these checks when the page has comparable pre-change history. For a new page
 2. **Pull totals and detail separately.** Read exact-URL Search Console totals without a query dimension, using the same filters in each window. Pull query detail separately for the frozen cohort and other observed terms. Report when rows are hidden or capped and distinguish newly observed queries from confirmed new rankings. Include device splits where available. For Google Search generative AI, use the Search report and the same scope as web totals. Its figures are included in web totals. Report absent or inaccessible data as unavailable. For form data read only counts and dates, with no names, email addresses or message text.
 3. **Compute in code.** For each window and applicable control, record the raw values, then apply the rules below. Read comparable GA4 page views or landing sessions and users where available. Keep website forms, GA4 events and AI spot-checks as distinct evidence.
 4. **Report launch progress or assign a verdict per goal.** For a genuinely new page, report final counts for the current window and, at later readouts, compare equal post-launch windows where metrics and tracking stayed consistent. Use *launch progress* and say whether an agreed target was met when the corresponding window has final, comparable data. If the metric is unavailable or pending, say so and leave the target verdict open. When there is no agreed target, report the observed direction and counts. Keep page and site benchmarks descriptive. Any traffic or enquiries before the first measured window can be reported separately as launch context. For an existing page, use *improved*, *no clear change*, *worse*, or *too little data*. Add the evidence basis (*matched comparison*, *descriptive*, or *insufficient*) and one sentence on what drove it. An eligible control and a material movement beyond the pre-change swings support a matched finding. A retrospective match has lower evidentiary weight. If absolute and relative directions differ, show both. Final, comparable observations without a usable control support a descriptive finding. Sparse, unfinalized, unavailable or tracking-incompatible values get *too little data*. Use *no clear change* for adequate, comparable data that show weak or conflicting movement. Make the primary metric and any guardrail deterioration visible. Use “after the change” and identify plausible alternative explanations.
-5. **Give one next step.** Keep, adjust a named item, or wait for a named check. Save a copy to Notion only when Meili asks.
+5. **Give one next step.** Keep, adjust a named item, or wait for a named check. Copy the report to a separate destination such as Notion only on request and with authorized access.
 
 ### Calculations
 
@@ -60,8 +67,8 @@ Use zero only when confirmed by a complete read with the requested scope. A miss
 
 ## Output
 
-- Baseline at `claude/case-study-<page>-baseline-<date>.md` in the client's project. Include the change log, metric, filters, source status, before and planned after dates, comparison pages and evidence of fit. Link the copy draft's answer table, or include the table when no copy draft exists.
-- Readout at `claude/case-study-<page>-readout-<n>w-<date>.md` in the client's project. Lead with the primary launch result or change verdict and its evidence basis. For a new page, show metric, source, current window, prior launch window when available, and data status. For an existing page, show metric, source, before, after, change, comparison change and data status. Include exact dates, read date, latest final day, filters, comparison pages and their pre-change check, tracking or attribution limits, confounders and the next step. Note where phone, messenger or other enquiries are outside the data and where consent limits GA4.
+- Baseline at `seo/case-study-<page>-baseline-<date>.md` in the client's project. Include the change log, metric, filters, source status, before and planned after dates, comparison pages and evidence of fit. Link the copy draft's answer table, or include the table when no copy draft exists.
+- Readout at `seo/case-study-<page>-readout-<n>w-<date>.md` in the client's project. Lead with the primary launch result or change verdict and its evidence basis. For a new page, show metric, source, current window, prior launch window when available, and data status. For an existing page, show metric, source, before, after, change, comparison change and data status. Include exact dates, read date, latest final day, filters, comparison pages and their pre-change check, tracking or attribution limits, confounders and the next step. Note where phone, messenger or other enquiries are outside the data and where consent limits GA4.
 - Summarize the verdicts and the next step in chat.
 
 ## Worked checks
