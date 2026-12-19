@@ -43,7 +43,7 @@ If the edit grows beyond that scope while drafting (a section added, removed or 
    - **Actions:** check each button, form and success message against the real flow or an owner-confirmed description: where it goes, what it does and what the visitor gets back. An enquiry is never called a booking, and a reply is never promised faster than confirmed.
    - **Alt text:** write it only with the image and its role on the page in front of you. Decorative image: empty alt. Informative image: describe only what is visibly and verifiably in it, never an invented place, person or occasion. Image that is a link or button: describe the action or destination (W3C alt decision tree).
 5. **Edit once, cold.** Run the checks below, fix what fails, and list what could not be fixed.
-   Then run `plain-language-pass` on the draft, which keeps the keyword strategy and facts intact and adds its change list to this doc.
+   Then run `content-quality-check` on the whole draft (repetition and structure; Meili rules on its findings before they are applied), and after that `plain-language-pass`, which keeps the keyword strategy and facts intact and adds its change list to this doc.
 6. **Deliver the draft** in the output format. Publishing is a separate step that Meili rules per site.
 
 ## Writing rules
