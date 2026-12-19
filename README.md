@@ -2,7 +2,9 @@
 
 By [Meili Wyss](https://meiliwyss.com).
 
-Plan a new page, update an existing one, and check what happened after publication. Each workflow follows the [Agent Skills format](https://agentskills.io/specification). Use the same instructions in Claude, ChatGPT, Codex or another assistant that reads Markdown. Keep the same project files when you switch tools.
+Plan, write and update pages in **English and German**, then track search traffic after publication. For bilingual sites, review each version in its own language and check that visitors get the same facts in both.
+
+Each workflow follows the [Agent Skills format](https://agentskills.io/specification). Use the same instructions in Claude, ChatGPT, Codex or another assistant that reads Markdown. Keep the same project files when you switch tools.
 
 ## Try one skill
 
@@ -12,6 +14,18 @@ Open [Content quality check](skills/content-quality-check/SKILL.md) and supply a
 
 A reviewer can assess wording and structure from supplied text. The repetition script needs the source file and Python. Missing checks produce a partial review.
 
+## What does a bilingual review catch?
+
+Give [Content quality check](skills/content-quality-check/SKILL.md#languages) both versions of the same offer. In this fictional example, can a 17-year-old join?
+
+| English | Deutsch |
+|---|---|
+| Trial class for ages 16 and up · €9 | Probestunde ab 18 Jahren · 9 € |
+
+Both pages list the same price, but only the English page says a 17-year-old can join. The review flags the conflicting age limits so the studio can confirm which one applies.
+
+The [drafting skill](skills/landing-page-copy-draft/SKILL.md) follows the German site’s choice of *du* or *Sie* and gives the English meaning of each section. The [plain-language pass](skills/plain-language-pass/SKILL.md) applies *Einfache Sprache* principles and gives an English translation of each revised German sentence.
+
 ## Choose a workflow
 
 | Order | Skill | What it does |
@@ -20,7 +34,7 @@ A reviewer can assess wording and structure from supplied text. The repetition s
 | 2 | [landing-page-content-brief](skills/landing-page-content-brief/SKILL.md) | Turns the approved strategy into a content brief (sections, fact sheet, proof, client questions) |
 | 3 | [landing-page-copy-draft](skills/landing-page-copy-draft/SKILL.md) | Writes new page copy or updates existing copy from the approved brief |
 | 3a | [page-metadata](skills/page-metadata/SKILL.md) | Writes, measures and ships the search title, meta description, focus keyphrase, Open Graph fields and slug with field-level approval |
-| 3b | [content-quality-check](skills/content-quality-check/SKILL.md) | Checks the whole page for missing answers, the same idea told more than once, sections doing the same job and late proof |
+| 3b | [content-quality-check](skills/content-quality-check/SKILL.md) | Flags missing answers, repetition, overlapping sections and evidence that appears too late. Compares facts and conditions across languages |
 | 3c | [plain-language-pass](skills/plain-language-pass/SKILL.md) | Makes the approved copy easier to understand (plain words, no jargon, no over-explaining) in English or German, without touching the keyword strategy, facts or approved scope. Runs after the copy draft |
 | 4 | [page-change-impact-readout](skills/page-change-impact-readout/SKILL.md) | Sets the measurement plan before launch and reports initial performance for new pages or compares an existing page with its baseline |
 | Weekly | [seo-change-tracker](skills/seo-change-tracker/SKILL.md) | Compares Search Console traffic before and after each edit with pages left untouched. Records Google updates and closures. GA4 is optional. |
