@@ -5,7 +5,14 @@
   "baseline": {"date": "2027-02-01", "what": "Tracking started"},
   "exclude_paths": ["/wp-content/"],
   "min_clicks": 20,
-  "compare": {"exclude": ["home"], "min_clicks": 50, "clean_days": 28},
+  "compare": {
+    "exclude": ["home"],
+    "min_clicks": 50,
+    "clean_days": 28,
+    "pretrend_max_gap_pp": 25,
+    "candidates": {"yoga": ["pilates"], "pilates": ["yoga"]},
+    "ai_impressions": {"min_page": 50, "min_group": 100}
+  },
   "conversions": {
     "channel": "Organic Search",
     "events": ["trial_booking", "class_signup"],

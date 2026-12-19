@@ -47,8 +47,11 @@ function refresh() {
   });
   if (!last) throw new Error('Search Console returned no data. Nothing was changed.');
   query_(from, today, ['date', 'page'], false).forEach(r => add(r.keys[0], path_(r.keys[1]), r, false));
-  query_(from, today, ['date'], true).forEach(r => add(r.keys[0], WHOLE_SITE, r, true));
-  query_(from, today, ['date', 'page'], true).forEach(r => add(r.keys[0], path_(r.keys[1]), r, true));
+  const aiFrom = from < '2026-05-18' ? '2026-05-18' : from;
+  if (aiFrom <= last) {
+    query_(aiFrom, last, ['date'], true).forEach(r => add(r.keys[0], WHOLE_SITE, r, true));
+    query_(aiFrom, last, ['date', 'page'], true).forEach(r => add(r.keys[0], path_(r.keys[1]), r, true));
+  }
 
   const all = Object.keys(days).map(k => days[k]).filter(s => s.date <= last);
   const weeks = {};
@@ -69,13 +72,15 @@ function refresh() {
 
   const st = sheet_(ss, 'status');
   st.clearContents();
-  st.getRange(1, 1, 6, 2).setNumberFormat('@').setValues([
+  st.getRange(1, 1, 8, 2).setNumberFormat('@').setValues([
     ['last_run_utc', new Date().toISOString()],
     ['latest_final_day', last],
     ['fetched_from', from],
     ['site', SITE],
     ['ga_latest_day', gaLast],
-    ['ga_error', gaErr]
+    ['ga_error', gaErr],
+    ['ai_coverage_from', aiFrom <= last ? aiFrom : ''],
+    ['ai_coverage_to', aiFrom <= last ? last : '']
   ]);
 }
 

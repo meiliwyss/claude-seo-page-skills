@@ -136,6 +136,8 @@ Keep the chat summary short: what is drafted, what is held, what needs a ruling.
 
 **When Meili rules that the copy goes live:** first list every place the changed facts live (page, structured data, business profile, terms, other pages), who can change each and how to verify it. Then: backup where the site's rules ask, save, read back, update every listed place, clear the cache, check the public page logged out, fill Live check. If a listed update fails or needs someone else, undo the completed writes where possible or record the release blocked until every public place agrees. A "last checked" date is set only after the owner or agreed current source confirms the value (the fact base is not a check); a fact awaiting reconfirmation keeps its old date and blocks its line. Record the date and exact changes in the strategy's measurement section.
 
+If the site already uses the [SEO change tracker](../seo-change-tracker/SKILL.md), log the release after verifying it live. Use the confirmed publication date and record the previous and new values or excerpts, the reason and an evidence link where available. Match any existing entry for the same release before adding a row.
+
 ## Evidence levels
 Use these when explaining a wording choice. Never promise a ranking or a citation.
 - **Google's guidance** (generative AI guide of May 2026, people-first content, title links, snippets): original, non-commodity content with first-hand experience; clear paragraphs, sections and headings; accurate, current facts; no ideal length; no need to chunk content, rewrite for AI or chase keyword variants; no special markup or llms.txt; descriptive, concise titles without stuffing; unique descriptions that may hold specific facts.
