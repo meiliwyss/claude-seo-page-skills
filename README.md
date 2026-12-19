@@ -37,4 +37,4 @@ Working copies, first written in December 2026. The skills label what is measure
 
 The content-brief and copy-draft skills apply Meili Wyss's AEO framework (Four R's and Credibility Framework); credit it to her wherever it is quoted. Ideas re-expressed from other open-source skills are credited at the end of the `SKILL.md` that uses them.
 
-[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): use and adapt it freely, with credit to Meili Wyss.
+The skills and documentation are licensed under [CC BY 4.0](LICENSE): use and adapt them freely, with credit to Meili Wyss. The scripts (`.py` and `.gs` files) are licensed under the [MIT License](LICENSE-CODE).
