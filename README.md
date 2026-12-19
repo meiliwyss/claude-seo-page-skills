@@ -2,7 +2,7 @@
 
 By [Meili Wyss](https://meiliwyss.com).
 
-Five Claude skills: four for **creating a new SEO page or improving an existing one**, from keyword research and content planning to approved copy and post-launch measurement, and a change tracker for the whole site.
+Six Claude skills: four for **creating a new SEO page or improving an existing one**, from keyword research and content planning to approved copy and post-launch measurement, one for **page metadata** (search title, meta description, focus keyphrase, Open Graph fields and slug), and a change tracker for the whole site.
 
 The [SEO change tracker](skills/seo-change-tracker/SKILL.md) maps weekly Search Console traffic by page against a log of site changes. It includes a fictional example configuration, a Google Sheets Apps Script, a Python refresh script, and a comparison script that sets each change against the pages nobody edited. GA4 is optional.
 
@@ -11,6 +11,7 @@ The [SEO change tracker](skills/seo-change-tracker/SKILL.md) maps weekly Search 
 | 1 | `keyword-strategy-gsc-surfer` | Keyword strategy for a page or site from Search Console, Google results and Keyword Surfer |
 | 2 | `landing-page-content-brief` | Turns the approved strategy into a content brief (sections, fact sheet, proof, client questions) |
 | 3 | `landing-page-copy-draft` | Writes new page copy or updates existing copy from the approved brief |
+| 3a | `page-metadata` | Writes, measures and ships the search title, meta description, focus keyphrase, Open Graph fields and slug; called by the brief and the copy draft, or run alone for a metadata-only change or audit |
 | 4 | `page-change-impact-readout` | Sets the measurement plan before launch and reports initial performance for new pages or compares an existing page with its baseline |
 
 **New page.** Validate demand and the page's role, build the brief from confirmed client facts, write the page, then verify and measure the launch at 4, 8 and 12 weeks.

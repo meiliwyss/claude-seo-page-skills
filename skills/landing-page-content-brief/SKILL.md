@@ -108,7 +108,7 @@ Recheck the platform rules when this section is older than six months (written 1
 ## Output
 Save one doc in the project (`claude/content-brief-<page>.md`):
 1. Summary: reader, main question, action, page role, main keyword group, weakest point, and "ready for writing" or "not ready for writing".
-2. Title tag, meta description, H1 and address. Keep an existing address unless the strategy rules otherwise.
+2. Title tag, meta description, H1 and address, written and measured by `page-metadata`. Keep an existing address unless the strategy rules otherwise.
 3. Section briefs in order.
 4. Fact sheet with status.
 5. Questions added to the client queue (at most 3), in wording that can be sent as it is.
