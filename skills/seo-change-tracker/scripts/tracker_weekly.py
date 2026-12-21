@@ -800,6 +800,178 @@ def part_c(cfg, data, out, today, res, changes_path, accept_restated=(), log_unv
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def _ai_match(pagemap, ai_cfg):
+    """The page match for the AI step: the page map's groups, exclude_paths and ignore_case, which the run
+    config's traffic.ai may override, plus null_between [from, to], a span whose weeks are unknown."""
+    pm = load(pagemap)
+    excl = tuple(ai_cfg.get("exclude_paths", pm.get("exclude_paths", [])))
+    flags = re.I if ai_cfg.get("ignore_case", pm.get("ignore_case")) else 0
+    nb = ai_cfg.get("null_between")
+    if nb is not None and (not isinstance(nb, list) or len(nb) != 2 or not all(isinstance(x, str) for x in nb)):
+        raise ValueError("traffic.ai.null_between must be [from, to]")
+    for v in list(nb or []) + ([ai_cfg["known_from"]] if "known_from" in ai_cfg else []):
+        try:
+            ok = isinstance(v, str) and dt.date.fromisoformat(v).isoformat() == v
+        except ValueError:
+            ok = False
+        if not ok:
+            raise ValueError("traffic.ai dates must be YYYY-MM-DD")
+    if nb and nb[0] > nb[1]:
+        raise ValueError("traffic.ai.null_between must be [from, to] with from <= to")
+    null_from, null_to = nb or (None, None)
+
+    def match(rx, path):
+        if rx == "WHOLE":
+            return path == "(whole site)"
+        return path != "(whole site)" and not path.startswith(excl) and bool(re.search(rx, path, flags))
+
+    def out_of(w):
+        return bool(null_from) and w <= null_to and str(dt.date.fromisoformat(w) + dt.timedelta(6)) >= null_from
+    return pm.get("pages", []), match, out_of
+
+
+def _num(v):
+    """A count from a Sheet cell: None when empty, an int when a whole number >= 0, else ValueError."""
+    if v is None or v == "":
+        return None
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or v < 0 or v != int(v):
+        raise ValueError(f"not a count: {str(v)[:20]!r}")
+    return int(v)
+
+
+def _four(rows, end):
+    """The four weekly rows ending at week `end`, or None unless there is exactly one row for each of them."""
+    if not end:
+        return None
+    want = [str(dt.date.fromisoformat(end) - dt.timedelta(7 * k)) for k in (3, 2, 1, 0)]
+    got = {}
+    for r in rows:
+        if r["week"] in want:
+            if r["week"] in got:
+                return None
+            got[r["week"]] = r
+    return [got[w] for w in want] if len(got) == 4 else None
+
+
+def add_ai(tmp, xlsx, pagemap, ai_cfg, warn):
+    """Adds Google AI impressions to weekly.json and pages.json in tmp. Works beside any site's refresh.py: it
+    matches paths to page groups itself and proves the match on every row by recomputing clicks, impressions and
+    ai_clicks, which refresh.py already wrote (a field refresh.py left empty is not compared); on any mismatch it
+    adds nothing. A figure is known only for a week the Sheet holds an ai_impressions value for, from the first
+    week with any AI figure (or traffic.ai.known_from), outside null_between, and when no matching row of that
+    week left the cell empty; unknown is None, never 0. Both files are replaced together or not at all.
+    Returns True when the figures were added."""
+    import openpyxl
+    wb = openpyxl.load_workbook(xlsx, read_only=True)
+    groups, match, out_of = _ai_match(pagemap, ai_cfg)
+    it = wb["weekly"].iter_rows(values_only=True)
+    head = [str(h or "").strip() for h in next(it)]
+    if any(n not in head for n in ("clicks", "impressions", "ai_clicks", "ai_impressions")):
+        warn.append("The Sheet's weekly tab has no ai_impressions column; AI impressions not added.")
+        return False
+    jk, ji, jc, ja = (head.index(n) for n in ("clicks", "impressions", "ai_clicks", "ai_impressions"))
+    wk = [(str(r[0])[:10], str(r[1]), _num(r[jk]) or 0, _num(r[ji]) or 0, _num(r[jc]) or 0, _num(r[ja]))
+          for r in it if r and r[0]]
+    filled = {d for d, *_, ai in wk if ai is not None}
+    nonzero = sorted(d for d, p, c, i, ac, ai in wk if ac or ai)
+    known_from = ai_cfg.get("known_from") or (nonzero[0] if nonzero else None)
+    sums, blank = {}, set()
+    for g in groups:
+        for d, p, c, i, ac, ai in wk:
+            if match(g["regex"], p):
+                t = sums.setdefault((g["page"], d), [0, 0, 0, 0])
+                t[0] += c
+                t[1] += i
+                t[2] += ac
+                t[3] += ai or 0
+                if ai is None:
+                    blank.add((g["page"], d))
+    wpath, ppath = os.path.join(tmp, "weekly.json"), os.path.join(tmp, "pages.json")
+    W, P = load(wpath), load(ppath)
+    if not W["rows"] or any(r.get("clicks") is None for r in W["rows"]):
+        warn.append("AI impressions not added: weekly rows carry no clicks to prove the page match.")
+        return False
+    got = lambda r: sums.get((r["page"], r["week"]), [0, 0, 0, 0])
+    bad = [r for r in W["rows"]
+           if any(r.get(f) is not None and int(got(r)[j]) != r[f]
+                  for j, f in ((0, "clicks"), (1, "impressions"), (2, "ai_clicks")))]
+    if bad:
+        warn.append(f"AI impressions not added: the page match differs from refresh.py's on {len(bad)} rows "
+                    f"(first {bad[0]['page']}, {bad[0]['week']}).")
+        return False
+    known = lambda r: (r["week"] in filled and bool(known_from) and r["week"] >= known_from
+                       and not out_of(r["week"]) and (r["page"], r["week"]) not in blank)
+    for r in W["rows"]:
+        r["ai_impressions"] = int(got(r)[3]) if known(r) else None
+    by_page = {}
+    for r in W["rows"]:
+        by_page.setdefault(r["page"], []).append(r)
+    last = max((r["week"] for r in W["rows"]), default=None)
+    prev = str(dt.date.fromisoformat(last) - dt.timedelta(28)) if last else None
+    for x in P["rows"]:
+        rs = by_page.get(x["page"], [])
+        for name, end in (("before", prev), ("latest", last)):
+            part = _four(rs, end)
+            imp = [r.get("ai_impressions") for r in part] if part else [None]
+            clk = [r.get("ai_clicks") for r in part] if part else [None]
+            ok = None not in imp   # AI clicks are shown only where AI impressions are known
+            x["ai_impressions_" + name] = sum(imp) if ok else None
+            x["ai_clicks_" + name] = sum(clk) if ok and None not in clk else None
+    dump(W, wpath + ".ai")   # refresh.py's files stay as they are; the caller uploads the .ai pair
+    dump(P, ppath + ".ai")   # only when this returns True, so the pair goes up together or not at all
+    return True
+
+
+def add_ai_queries(tmp, xlsx, pagemap, ai_cfg, warn, st):
+    """Writes ai_queries.json in tmp from the Sheet's ai_queries tab, only for weeks present in weekly.json.
+    A Sheet whose status row ai_queries_error is not empty (a failed or cut-off pull) gives nothing: the
+    dashboard keeps its last file. Rows only for a page and week whose ai_impressions in weekly is known.
+    The status text is never copied (it can hold a search). Returns True when ai_queries.json was written."""
+    import openpyxl
+    wb = openpyxl.load_workbook(xlsx, read_only=True)
+    has_tab = "ai_queries" in wb.sheetnames
+    if not has_tab and "ai_queries_error" not in st:
+        return False                       # a Sheet script without the per-query pull
+    if not has_tab or "ai_queries_error" not in st or str(st.get("ai_queries_error") or "").strip():
+        warn.append("The Sheet did not finish its ai_queries tab (see its status row ai_queries_error); "
+                    "ai_queries not updated, the dashboard keeps the last one.")
+        return False
+    groups, match, out_of = _ai_match(pagemap, ai_cfg)
+    it = wb["ai_queries"].iter_rows(values_only=True)
+    head = [str(h or "").strip() for h in next(it, ())]
+    need = ("week_start", "query", "path", "ai_clicks", "ai_impressions")
+    if any(n not in head for n in need):
+        warn.append("The Sheet's ai_queries tab lacks a column; ai_queries not updated.")
+        return False
+    j = {n: head.index(n) for n in need}
+    W = load(os.path.join(tmp, "weekly.json.ai"))
+    weeks = {r["week"] for r in W["rows"]}
+    known = {(r["page"], r["week"]) for r in W["rows"] if r.get("ai_impressions") is not None}
+    aq = {}
+    for r in it:
+        if not r or not r[j["week_start"]]:
+            continue
+        w, q, p = str(r[j["week_start"]])[:10], str(r[j["query"]] or "").strip(), str(r[j["path"]] or "")
+        if not q or w not in weeks or out_of(w):
+            continue
+        ai, ac = _num(r[j["ai_impressions"]]), _num(r[j["ai_clicks"]])
+        if ai is None or ac is None:
+            raise ValueError("an ai_queries row has an empty count")
+        for g in groups:
+            if g["regex"] != "WHOLE" and (g["page"], w) in known and match(g["regex"], p):
+                t = aq.setdefault((g["page"], q, w), [0, 0])
+                t[0] += ai
+                t[1] += ac
+    rows = [dict(page=k, query=q, week=w, ai_impressions=v[0], ai_clicks=v[1])
+            for (k, q, w), v in sorted(aq.items(), key=lambda e: (e[0][0], e[0][2], -e[1][0], e[0][1]))]
+    src = next((m["value"] for m in W.get("meta", []) if m.get("label") == "Read from"), "Google Search Console")
+    dump({"rows": rows, "meta": [{"label": "Read from", "value": src},
+                                 {"label": "Note", "value": "A sample: Search Console leaves out rare queries, "
+                                                            "so never add these rows up into a total"}]},
+         os.path.join(tmp, "ai_queries.json"))
+    return True
+
+
 def _part_c_run(cfg, data, out, today, res, changes_path, accept_restated, log_unverified, tc, p, files, want,
                 bad, run_compare, st, final, warn, tmp):
     py = [sys.executable, "-I"]
@@ -905,8 +1077,20 @@ def _part_c_run(cfg, data, out, today, res, changes_path, accept_restated, log_u
         raise RuntimeError("checks failed, nothing written for part C: " + "; ".join(fails))
 
     upload = ["weekly", "versions", "pages"] if run_compare else ["weekly", "pages"]
+    try:  # AI impressions are an extra: a failure here is a warning, never a stop
+        added = add_ai(tmp, p("sc.xlsx"), p(files["pagemap"]), tc.get("ai", {}), warn)
+    except Exception as e:  # noqa
+        added = False
+        warn.append(f"AI impressions not added: {type(e).__name__}: {str(e)[:150]}")
+    if added:
+        try:
+            if add_ai_queries(tmp, p("sc.xlsx"), p(files["pagemap"]), tc.get("ai", {}), warn, st):
+                upload.append("ai_queries")
+        except Exception as e:  # noqa  (no query text in the message: queries can hold names)
+            warn.append(f"ai_queries not updated (AI impressions were added): {type(e).__name__}")
     for n in upload:
-        os.replace(os.path.join(tmp, f"{n}.json"), os.path.join(out, f"{n}.json"))
+        ai = ".ai" if added and n in ("weekly", "pages") else ""
+        os.replace(os.path.join(tmp, f"{n}.json{ai}"), os.path.join(out, f"{n}.json"))
 
     old_final = {v["id"] for v in V0 if v.get("cmp_final")}
     old_ids = {v["id"] for v in V0}
