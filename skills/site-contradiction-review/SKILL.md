@@ -14,9 +14,20 @@ Why it exists (meiliwyss.com, 21.12.2026): an outside crawl found 21 scored cont
 Measured on that site (26 pages EN+DE, 21 scored crawl items, 8 planted contradictions; one snapshot, so these are not recall figures for other sites):
 - A plain "check these pages for contradictions": about 3 of 21.
 - This skill's general Method alone: 6 to 8 of 21 per run.
-- This version with the site's own prompt: 9 and 8 of 21 in two runs, 10 of 21 merged. Single runs vary by about 2 items. The sweeps were written from those 21 items, so the figures are in-sample.
+- This version with the site's own prompt: three pairs of runs scored 9 and 8, 10 and 7, 7 and 8 of 21; merged 10, 10 and 9. The latest pair missed the minimum of 10 set before the test by one item; the owner accepted that as possible run-to-run variation, which three pairs cannot prove. The sweeps were written from those 21 items, so the figures are in-sample.
 - Planted contradictions: 8 of 8 in every run.
 - On an 11-page site a plain request already found everything. The gap is scale, and one run alone is not enough: that is why it runs twice.
+- On a 155-page synthetic site of short pages (about 11,000 words) one full-read run found 12 of 12 fresh plants. Up to that size the full read is enough; **claims mode** (below) is for sites whose text does not fit one careful read.
+
+## Which mode
+
+Choose before starting and tell the owner which mode, why, and the estimate (see Cost in each mode).
+
+- **Full read** (the Method below): the default, whenever one context can hold the export and its inventory. It was measured on 26 long pages and on 155 short pages (about 11,000 words); nothing larger was tested. Every rule in this skill applies as written.
+- **Claims mode** (see "Claims mode"): when the export is too big for that (as a rough guide, well over 100,000 words), or when the owner asks for it. A script sorts; models extract and judge. All rules on evidence, ledger and decisions still apply. Claims mode is **not validated** (see Regression and validation), so a claims-mode review is advisory on every site, with or without a gate: its saved file says `"complete": false`, it is never recorded as a review, and no site's record command is called with it. Only a change to this line, after the validation has passed and the owner has accepted it, ends that; the owner's word alone does not. Say so when offering it.
+- **Full read in page batches** (Method pass 1): the inventory is built in batches, but passes 2 and 3 still run over the whole inventory in one context. It can be recorded as complete only when that whole inventory fits one context; check that before offering it. If it does not fit, no recordable mode exists for that site yet: say so, and offer claims mode as advisory.
+
+If the tool claims mode needs is not reachable, say so and offer the batched full read or waiting. Never stand in for the tool with an improvised script.
 
 ## Where it sits
 
@@ -117,9 +128,39 @@ A run is **complete** only if its output lists every page and language it read, 
 
 **One run, failed run, no findings.** A complete review is two complete runs. One run, with the owner's yes, is an advisory review (`runs: 1`, not complete). Zero findings can be recorded only from two complete runs. A request about a few pages gets one run unless the owner asks for two; it is advisory and never recorded as complete.
 
-**Cost.** About 300k tokens and 10 minutes per run on a 26-page site: about 600k for a review. Say this before starting.
+**Cost.** Full read: about 300k tokens and 10 minutes per run on a 26-page site of long pages, about 140k on 155 short pages: about twice that for a review. Claims mode: see its own Cost line. Say this before starting.
 
-**After fixes.** Fixed content has a new hash. For an enforced gate, review the whole new export again with two runs (about 600k more); a review of only the changed pages is advisory. A third round of fixes needs the owner's yes.
+**After fixes.** Fixed content has a new hash. For an enforced gate, review the whole new export again with two runs (about 600k more); a review of only the changed pages is advisory. In claims mode, extraction of unchanged pages is reused, but every group is judged again by two new runs. A third round of fixes needs the owner's yes.
+
+## Claims mode
+
+For sites too big for one careful read. The tool cuts the work so that no model has to hold the whole site: a model writes down every checkable claim per page, a script puts claims that may disagree side by side, and two fresh judges read only those groups. **Advisory until validated** (see "Which mode").
+
+**Tool.** The `claims-review/` folder beside this SKILL.md, Python 3.11 or newer, `pip install -r requirements.txt`. An install that holds only this SKILL.md has no tool: take the folder from this repository. The tool's test suite is not published; before relying on a run, try the tool on a small export whose contradictions you know. The folder's README lists the commands; the prompts the models get are in `claims_review/prompts/`. Every step is done in this session with subagents; the tool sends nothing anywhere.
+
+**Steps** (`cr` = `python -m claims_review.cli <site>.db`). A command that prints `"error"` has stopped and left the database unchanged (an output file it was writing may be half-written: delete it): fix the cause, never work around it.
+
+1. **Pages.** `cr import <export>`: the same export as a full read. It stops on a header it cannot read, a duplicate or empty page; it removes pages the export no longer holds and stores the export's hash. Coverage is checked as in Inputs. (`cr crawl` exists for trying the tool on a public site: same host only, robots.txt, one page a second. A crawl is not an export, so a crawled review is advisory in any case.)
+2. **Chunks.** `cr chunk`, then `cr extract-jobs <new dir>`: one job file per chunk, named after the chunk and the page version.
+3. **Extraction by a model that reads every job.** Each job goes to a fresh model context (a Haiku subagent in this session) with `prompts/extract.md`; it saves its answer under the job's name with `.json`. A keyword, regex or template script in place of reading is not extraction: such a run is not a review.
+4. **Check, load, group.** `cr extract-check <dir>` until it says `"complete": true` (missing, bad, empty or stale answers are listed; re-run those jobs once, then name any page still failing in the report and do not go on). Then `cr extract-load <dir>` and read its lists: `pages_below_95pct_quotes`, `none_found`, `thin_pages` and `pages_without_claims`. A page on any list that has checkable statements is extracted again once with `cr extract-retry <page> <new dir>`, then checked and loaded the same way; a page still on a list is named in the report as weakly covered. Then `cr canon` and `cr group` (it refuses while any chunk lacks claims).
+5. **Two judge runs.** `cr judge-input <new dir>` writes the judge files and `manifest.json`; each file starts with an input token that every answer must copy, so an answer to an older judge input is refused. It refuses while pages are unchunked or claims changed after grouping. Then two runs, each judging **every** judge file with `prompts/judge.md` and writing one answer per file into its own new folder. A run is one fresh Opus subagent, or, when the files are too many for one context, several fresh Opus subagents that each take whole files; no context works for both runs. Neither run sees the other, the ledger or a key.
+6. **Merge.** `cr merge <out.json> --input <judge dir> <run1 dir> <run2 dir>`. It refuses unless both runs answered every file of this judge input with valid decisions, and are built on the current pages and groups; it writes the findings in the Output shape with `"complete": false` and `"advisory": true`. It cannot tell whether the two runs were really independent: the operator states that in the report. It refuses byte-identical runs only when they contain decisions. A refused run is redone once (Check each run); then stop and report. Items in `to_resolve`: `cr resolve-input`, one fresh context with `prompts/resolve.md`, then `cr apply-resolved`; a dropped item needs a quoted qualifier of at least three words that the script finds on one of the finding's own pages, otherwise it goes to `cannot_verify`. Then `cr verify <out.json>` and the quote rule in "Two runs, then merge" (step 5).
+7. **Hand over** as for a full read. The merge applies **no** ledger and no `content-quality-check` ruling: apply both now (Expiry; Where it sits), and list each suppressed finding under `suppressed`. Every decision `open`, same-page and translation conflicts named as `content-quality-check`'s to rule on, and the word **advisory** in the report.
+
+In claims mode the full-read rules on what a run gets (Reviewer instructions) and when a run is complete (Method) do not apply: a run is its judge answers, checked by `merge` against the manifest. Evidence, severity, ledger, decisions and the gate apply unchanged.
+
+**Complete as a run** (what the report states; not a recorded review): every page imported and extracted (step 4 passed), both judge runs accepted by the merge, the context step and quote check done. `inventory` names the database and the claim count per page; `sweeps` lists the group reasons with their counts. Both judges read one extraction: a claim the extraction missed is missed by both; say so.
+
+**Limits.** The judges see one-line claims with their quotes, not whole pages; meaning that needs a paragraph is caught only through the context step. Two claims land side by side only if a group puts them there; the tests list the kinds the groups catch. A big group is cut into parts by subject, so claims about one thing stay together, but a subject larger than one part is itself cut. Topic grouping stops above 8,000 subjects (memory): review a bigger site in sections. Translation groups pair pages by id and the page's language field (regional codes such as `de-CH` pair with `en-GB`); hreflang links only on a crawl. Known limits the reviews raised and this version does not fix are listed in the tool's README.
+
+**Cost** (Haiku 5.5 $0.10/$0.50 and Opus 5.5 $4/$20 per million tokens, as cached on 3 Nov 2026; in-session subagents spend tokens from the session instead). Measured on the 155-page test site: extraction about 535,000 Haiku tokens (agent overhead included), each judge run about 290,000 Opus tokens: about 1.1 million tokens for the review. `cr stats` gives a rough estimate before extraction; agent overhead roughly doubles it. Larger and denser sites are not measured.
+
+**Measured** (21.12.2026; every figure is one trial, from synthetic or in-sample sets):
+- Velo Nord, 155 short synthetic pages, 12 fresh plants: 12 of 12, no trap raised, every quote found (16 findings and 2 to resolve; one plant reported twice; some findings are further consequences of a plant, such as the closed workshop named on several pages). About 0.5 % of extracted quotes were refused by the quote check because they joined two lines. The full read found the same 12 in one run with about 140,000 tokens, against about 1.1 million for claims mode.
+- Studio Mosaik, 195 synthetic pages: 9 of 11 plants with the first grouping, 11 of 11 after two groups were added for what it missed (in-sample).
+- meiliwyss.com snapshot, 26 pages: 10 of 21 scored crawl items merged, the same as the full read.
+- Not measured: a real site above about 200 pages, long pages at scale, a Sonnet judge, run-to-run spread.
 
 ## Decisions and the ledger
 
@@ -149,13 +190,14 @@ The owner decides. The review proposes; it does not edit.
 
 - **Regression set:** every finding that once got through. After a change to this method, rerun on the saved snapshot and compare, per run and merged.
 - **Validation set:** 5 to 10 planted contradictions the reviewer has never seen, in a copy of the snapshot. Count misses and false alarms separately. A method change that loses a plant does not ship. Plants and known items that shaped the method are regression tests, not proof that it generalises; a hidden set from another site is future work.
+- **Claims-mode validation** (lifts "advisory"): a copy of a real site of 300 pages or more with 10 to 15 plants written by someone who has not seen the tool or the tests, two claims-mode reviews on it, every plant found in the merged result of each. False alarms are compared on the same pages: on a 30-page sample, claims-mode findings that fall inside the sample against a full read of the sample, no more. Until it passes and the owner accepts the result, claims mode stays advisory. A later change to the grouping (`GROUP_VERSION`), the prompts or the models returns it to not validated.
 
 ## Output
 
 Each run returns one object; the merge returns the same shape with `runs: 2`.
 
 ```json
-{"reviewer": "<model>", "run_id": "run1", "export_file": "site-<hash>.md", "export_hash": "<computed or not computed>",
+{"reviewer": "<model>", "run_id": "run1", "mode": "full-read|claims", "export_file": "site-<hash>.md", "export_hash": "<computed or not computed>",
  "instructions_hash": "<computed or not computed>", "runs": 1, "complete": false,
  "pages_read": ["pricing-en", "pricing-de", "faq-en"], "inventory": "<file name or inline>",
  "sweeps": {"facts a visitor acts on": "keys compared or none"},
@@ -177,6 +219,8 @@ Then a short report for the owner: findings by severity, the high ones first wit
 
 | Check | Pass when |
 |---|---|
+| Mode | The mode was chosen and named with its reason and estimate before starting. |
+| Claims mode | The tool was tried on a known small export first; extraction was done by models reading every job; `extract-check` complete and weak pages retried or named; `merge` accepted both runs; ledger and `content-quality-check` rulings applied after the merge; nothing recorded; the report says **advisory**, that the runs were independent, and what the extraction may have missed. |
 | Coverage | The export's page list matches the site's list, or the missing pages are named and nothing is recorded. |
 | Two runs | Two complete fresh runs on the same export and instructions, merged; neither saw the other (or `runs: 1`, advisory, with the owner's yes). |
 | Hashes | Every hash was computed with a tool, or says "not computed" and the review is advisory. |
@@ -189,4 +233,4 @@ Then a short report for the owner: findings by severity, the high ones first wit
 
 ## Sources
 
-Built from the meiliwyss.com fact-system work, 21.12.2026: an outside crawl review (21 scored items), a benchmark of blind and method runs on a 26-page snapshot with 8 planted contradictions, `site_review.py` and the site's review prompt. The strategy was reviewed adversarially by ChatGPT the same day, which proposed repeated benchmark runs, a hash-tied gate, exceptions that expire when other occurrences change, and planted validation items. The skill was then hardened after two rounds of blind reviews by Fable and ChatGPT. No outside text copied.
+Built from the meiliwyss.com fact-system work, 21.12.2026: an outside crawl review (21 scored items), a benchmark of blind and method runs on a 26-page snapshot with 8 planted contradictions, `site_review.py` and the site's review prompt. The strategy was reviewed adversarially by ChatGPT the same day, which proposed repeated benchmark runs, a hash-tied gate, exceptions that expire when other occurrences change, and planted validation items. The skill was then hardened after two rounds of blind reviews by Fable and ChatGPT. No outside text copied. Claims mode added 21.12.2026 from a prototype tested on two synthetic planted sites (195 and 155 pages) and read-only runs on two live sites; GitHub had no ready-made cross-page contradiction tool. The tool uses rapidfuzz (MIT), scikit-learn (BSD-3), lxml (BSD) and optionally trafilatura (Apache-2.0) as libraries; no code copied.
