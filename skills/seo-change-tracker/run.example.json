@@ -1,0 +1,43 @@
+{
+ "site": "lotus-studio.example",
+ "tz": "Europe/Berlin",
+ "titles": {
+  "mode": "html",
+  "sitemap": "https://www.lotus-studio.example/sitemap.xml",
+  "min_pages": 4,
+  "robots": "raw",
+  "id_prefix": "c",
+  "max_new_rows": 10,
+  "legal": [
+   "/privacy/",
+   "/imprint/"
+  ],
+  "row_extra": {
+   "skills": [],
+   "method": "Found by the weekly title check; skills not known"
+  }
+ },
+ "google": {
+  "mode": "feed",
+  "from": "2027-01-01"
+ },
+ "traffic": {
+  "refresh": "refresh.py",
+  "compare": "compare.py",
+  "pagemap": "tracker.json",
+  "sha256": {
+   "refresh": "<sha256 of refresh.py>",
+   "compare": "<sha256 of compare.py>",
+   "pagemap": "<sha256 of tracker.json>"
+  },
+  "pages_count": 5,
+  "max_site_diff_pct": 5,
+  "max_site_diff_clicks": 2,
+  "forbidden_cmp_names": [
+   "Homepage",
+   "Whole site"
+  ],
+  "max_final_age_days": 7,
+  "site_page": "site"
+ }
+}
