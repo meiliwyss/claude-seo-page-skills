@@ -6,6 +6,14 @@ Plan, write and update pages in **English and German**, then track search traffi
 
 Each workflow follows the [Agent Skills format](https://agentskills.io/specification). Use the same instructions in Claude, ChatGPT, Codex or another assistant that reads Markdown. Keep the same project files when you switch tools.
 
+## Why these skills?
+
+They apply my AEO framework, the Four R's of AEO and the AEO Credibility Framework, the same way on every page. The [content brief](skills/landing-page-content-brief/SKILL.md) scores a page on each part and names its weakest point. The [copy draft](skills/landing-page-copy-draft/SKILL.md) reports whether it fixed that point.
+
+Running every page through the same steps also makes changes easier to evaluate. Record which steps ran and which you skipped. The [change tracker](skills/seo-change-tracker/SKILL.md) then compares the page with pages left alone, and the [impact readout](skills/page-change-impact-readout/SKILL.md) reads it at 4, 8 and 12 weeks.
+
+Whether pages that pass the framework do better is still open. The first readouts on a client page are due in January 2027. The framework is a checklist for weak points, not a description of how AI systems choose sources.
+
 ## Try one skill
 
 Open [Content quality check](skills/content-quality-check/SKILL.md) and supply a page as Markdown or HTML. Try this request in a fresh conversation.
