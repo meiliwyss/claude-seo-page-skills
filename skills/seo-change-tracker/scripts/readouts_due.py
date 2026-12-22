@@ -273,20 +273,49 @@ def dated(rows, field_names, bad):
     return out
 
 
+def log_names(pagemap):
+    """Change-log page name -> page group keys. A group's `log` is its name in the change log (as in compare.py),
+    and several groups may share one (two addresses of one home page). Without `log` the name is the group key.
+    A map in which one name could mean two different pages stops the run: a wrong readout is worse than none."""
+    if not all(isinstance(g, dict) and isinstance(g.get("page"), str) and isinstance(g.get("regex"), str)
+               for g in pagemap["pages"]):
+        sys.exit("Page map: every page group needs `page` and `regex`")
+    out, whole = {}, {g["page"] for g in pagemap["pages"] if g["regex"] == "WHOLE"}
+    for g in pagemap["pages"]:
+        name = g.get("log", g["page"])
+        if not isinstance(name, str) or not name.strip() or ("log" in g and name != name.strip()):
+            sys.exit(f"Page map: `log` of {g['page']} must be a name without spaces around it")
+        out.setdefault(name, set()).add(g["page"])
+    for name, keys in out.items():
+        if keys & whole and keys - whole:
+            sys.exit(f"Page map: the log name {name} is used for the whole site and for a page")
+    for g in pagemap["pages"]:   # a row that names a group by its key means the page: every group under its log name
+        if g["page"] not in out.setdefault(g["page"], out[g.get("log", g["page"])]):
+            sys.exit(f"Page map: {g['page']} is a page key and also the log name of another page")
+    return out
+
+
+def groups_of(ctx, row):
+    """The page group keys a change-log row is about; empty for a page outside the page map."""
+    pg = row.get("page")
+    if isinstance(pg, (list, dict)):
+        raise TypeError(f"change log row {row.get('id')}: `page` must be one name")
+    return ctx.log_names.get(pg, set()) if isinstance(pg, str) else set()
+
+
 def changes_on(ctx, keys, start, end, site_too=True):
-    """Logged changes on the page: under its own key, under a group that shares its addresses, or site-wide."""
+    """Logged changes on the page: under its log name or key, under a group that shares its addresses, or site-wide."""
     groups = ctx.sheet.groups if ctx.sheet else {}
     own = {p for k in keys for p in groups.get(k, [])}
 
-    def hits(pg):
-        if not isinstance(pg, str):
-            return False
-        if pg in keys:
+    def hits(row):
+        named = groups_of(ctx, row)
+        if named & set(keys):
             return True
-        if pg in ctx.site_keys:
+        if named & ctx.site_keys:
             return site_too
-        return bool(own & set(groups.get(pg, [])))
-    return [r for d, r in ctx.changes if start <= d <= end and hits(r.get("page"))]
+        return bool(own & {p for k in named for p in groups.get(k, [])})
+    return [r for d, r in ctx.changes if start <= d <= end and hits(r)]
 
 
 def overlaps(rows, start, end, open_end=None):
@@ -361,7 +390,7 @@ def work_row(row, base, ctx):
             if len(m) != 1:
                 return "check", f"change id {c} is in the change log {len(m)} times (expected once)"
             d, r = m[0]
-            if d != cd or r.get("page") not in keys:
+            if d != cd or not groups_of(ctx, r) & set(keys):
                 return "check", (f"change id {c} is logged for {r.get('page')} on {d}, not for "
                                  f"{', '.join(keys)} on {cd}")
             logged.append(r)
@@ -406,7 +435,8 @@ def work_row(row, base, ctx):
     skip = set(cmpcfg.get("exclude", [])) | set(keys)
     grp_min = cmpcfg.get("min_clicks", 50)
     clean = max(cmpcfg.get("clean_days", 28), 56)   # both pre-change blocks must be free of edits too
-    touched = {r.get("page") for d, r in ctx.changes if cd - dt.timedelta(clean) <= d <= we}
+    touched = {k for d, r in ctx.changes if cd - dt.timedelta(clean) <= d <= we for k in groups_of(ctx, r)}
+    touched |= {s for k in keys for s in ctx.log_names[k]}   # every address of the page itself, however it was logged
     cmp_keys, cmp_source, cmp_note, descriptive_reason = [], "", "", None
     cmp_b = cmp_a = cmp_ci = None
     pre_rows = []
@@ -585,9 +615,9 @@ def work_row(row, base, ctx):
     if rel_dir == "lower":
         reasons.append("lower against the comparison pages")
     around = between + in_window + before_changes + same_day
-    if [r for r in around if r.get("page") not in ctx.site_keys]:
+    if [r for r in around if not groups_of(ctx, r) & ctx.site_keys]:
         reasons.append("other edits on the page")
-    if [r for r in around if r.get("page") in ctx.site_keys] and not (set(keys) & ctx.site_keys):
+    if [r for r in around if groups_of(ctx, r) & ctx.site_keys] and not (set(keys) & ctx.site_keys):
         reasons.append("site-wide change in or around the windows")
     if frozen_all_edited and metric == "clicks":
         reasons.append("planned comparison pages all dropped")
@@ -801,6 +831,7 @@ def main():
     old = rows_of(raw)
     new = json.loads(json.dumps(old))
     ctx.pagemap = load(a.pagemap)
+    ctx.log_names = log_names(ctx.pagemap)
     ctx.site_keys = {g["page"] for g in ctx.pagemap["pages"] if g["regex"] == "WHOLE"}
     bad_dates = []
     ctx.changes = dated(rows_of(load(a.changes)), ("date",), bad_dates)
